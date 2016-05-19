@@ -1,0 +1,42 @@
+
+
+#ifndef ROSE_OUTLINER_UIUC
+#define ROSE_OUTLINER_UIUC
+
+#include <cstdlib> 
+#include <sage3basic.h>
+#include <Outliner.hh>
+#include <boost/algorithm/string/trim.hpp>
+#include <ASTtools.hh>
+#include <Cxx_Grammar.h>
+#include <PreprocessingInfo.hh>
+//#include <TransformUIUC.hh>
+#include <sageBuilder.h>
+#include <OmpAttribute.h>
+
+using namespace SageBuilder;
+
+class SgProject;
+class SgFunctionDeclaration;
+class SgStatement;
+class SgPragmaDeclaration;
+
+
+namespace Outliner
+{
+
+	namespace UIUC
+	{
+		size_t	outlineAll(SgProject * project);
+		Outliner::Result outline(SgPragmaDeclaration* decl);	
+		Outliner::Result outline(SgStatement* s);		
+		Outliner::Result outline(SgStatement* s, const std::string& func_name);		
+		Outliner::Result outlineBlock(SgBasicBlock* s, const std::string& func_name_str);
+
+	}
+	
+
+}
+
+
+#endif
