@@ -32,6 +32,8 @@ namespace Outliner
 		Outliner::Result outline(SgStatement* s);		
 		Outliner::Result outline(SgStatement* s, const std::string& func_name);		
 		Outliner::Result outlineBlock(SgBasicBlock* s, const std::string& func_name_str);
+		SgSourceFile*  	 generateNewSourceFile(SgBasicBlock* s, const std::string& file_name); 
+		SgFile*	buildFile(const std::string& inputFileName, const std::string& outputFileName, SgProject* project);
 
 	}
 	

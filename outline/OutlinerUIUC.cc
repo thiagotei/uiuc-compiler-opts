@@ -282,6 +282,272 @@ Outliner::UIUC::outline (SgStatement* s, const std::string& func_name)
   }
 }
 
+
+  //! Build a SgFile node
+SgFile*
+Outliner::UIUC::buildFile(const std::string& inputFileName, const std::string& outputFileName, SgProject* project/*=NULL*/)
+   {
+	if(Outliner::enable_debug) cout << "[OutlinerUIUC][buildFile] Starting." << endl;
+// Note that ROSE_USE_INTERNAL_FRONTEND_DEVELOPMENT defines a reduced set of ROSE to support front-end specific development.
+// It is mostly used by quinlan to support laptop development where the smaller set of files permits one to do limited
+// development work on a Mac (even with OSX's poor performance with large numbers of debug symbols).  This is an 
+// infrequently used option.
+#ifndef ROSE_USE_INTERNAL_FRONTEND_DEVELOPMENT
+
+#if 0
+     printf ("In SageBuilder::buildFile(inputFileName = %s, outputFileName = %s, project = %p \n",inputFileName.c_str(),outputFileName.c_str(),project);
+#endif
+
+     ROSE_ASSERT(inputFileName.size()!=0);// empty file name is not allowed.
+     string sourceFilename = inputFileName, fullname;
+     Rose_STL_Container<std::string> arglist;
+     int nextErrorCode = 0;
+
+     if (project == NULL)
+      // SgProject is created on the fly
+      // Make up an arglist in order to reuse the code inside SgFile::setupSourceFilename()
+        {
+#if 0
+          printf ("In SageBuilder::buildFile(): build the SgProject \n");
+#endif
+          project = new SgProject();
+          ROSE_ASSERT(project);
+          project->get_fileList().clear();
+
+          arglist.push_back("cc"); 
+          arglist.push_back("-c"); 
+          project->set_originalCommandLineArgumentList (arglist);
+        }
+
+     ifstream testfile(inputFileName.c_str());
+     if (!testfile.is_open()) 
+        {
+       // create a temporary file if the file does not exist.
+       // have to do this, otherwise StringUtility::getAbsolutePathFromRelativePath() complains
+       // which is called by result->setupSourceFilename(arglist);
+          testfile.close();
+          ofstream outputfile(inputFileName.c_str(),ios::out); 
+       // DQ (2/6/2009): I think this comment is helpful to put into the file (helps explain why the file exists).
+          outputfile<<"! Output file generated so that StringUtility::getAbsolutePathFromRelativePath() will see a vaild file ... unparsed file will have rose_ prefix "<<endl;
+          outputfile.close();
+        }
+       else // file already exists , load and parse it
+        {
+       // should not reparse all files in case their ASTs have unsaved changes, 
+       // just parse the newly loaded file only.
+       // use argv here, change non-existing input file later on
+       // TODO add error code handling 
+
+       // DQ (2/6/2009): Avoid closing this file twice (so put this here, instead of below).
+          testfile.close();
+          // should remove the old one here, Liao, 5/1/2009
+        }
+
+	if(Outliner::enable_debug) cout << "[OutlinerUIUC][buildFile] uow 1." << endl;
+
+  // DQ (2/6/2009): Avoid closing this file twice (moved to false branch above).
+  // testfile.close();
+
+  // DQ (2/6/2009): Need to add the inputFileName to the source file list in the project, 
+  // because this list will be used to subtract off the source files as required to build 
+  // the commandline for the backend compiler.
+     project->get_sourceFileNameList().push_back(inputFileName);
+
+     Rose_STL_Container<string> sourceFilenames = project->get_sourceFileNameList();
+  // printf ("In SageBuilder::buildFile(): sourceFilenames.size() = %" PRIuPTR " sourceFilenames = %s \n",sourceFilenames.size(),StringUtility::listToString(sourceFilenames).c_str());
+
+     arglist = project->get_originalCommandLineArgumentList();
+
+  // DQ (2/6/2009): We will be compiling the source code generated in the 
+  // "rose_<inputFileName>" file, so we don't want this on the argument stack.
+     arglist.push_back(sourceFilename);
+
+  // DQ (2/6/2009): Modified.
+  // There is output file name specified for rose translators
+     if (outputFileName.empty() == false)
+        {
+          arglist.push_back("-rose:o");
+       // arglist.push_back("-o");
+          arglist.push_back(outputFileName);
+        }
+
+	if(Outliner::enable_debug) cout << "[OutlinerUIUC][buildFile] uow 2." << endl;
+  // DQ (4/15/2010): Turn on verbose mode
+  // arglist.push_back("-rose:verbose 2");
+
+  // This handles the case where the original command line may have referenced multiple files.
+     Rose_STL_Container<string> fileList = CommandlineProcessing::generateSourceFilenames(arglist,/* binaryMode = */ false);
+     CommandlineProcessing::removeAllFileNamesExcept(arglist,fileList,sourceFilename);
+
+  // DQ (9/3/2008): Added support for SgSourceFile IR node
+  // SgFile* result = new SgFile (arglist, nextErrorCode, 0, project);
+  // AS(10/04/08) Because of refactoring we require the determineFileType function to be called 
+  // to construct the node.
+  // SgSourceFile* result = new SgSourceFile (arglist, nextErrorCode, 0, project);
+  // SgSourceFile* result = isSgSourceFile(determineFileType(arglist, nextErrorCode, project));
+  // TH (2009-07-15): changed to more generig isSgFile, this also supports SgBinaryComposite
+     SgFile* result = determineFileType(arglist, nextErrorCode, project);
+     ROSE_ASSERT(result != NULL);
+
+     if(Outliner::enable_debug) cout << "[OutlinerUIUC][buildFile] result file name "<<result->getFileName() << " ." << endl;
+
+#if 0
+     printf ("In SageBuilder::buildFile(): project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
+#endif
+
+#if 0
+  // DQ (3/4/2014): This fix is only for Java and for C will cause a second SgFile to be redundently added to the file list.
+  // For now I will provide a temporary fix and check is this is for a Java project so that we can continue. But the longer
+  // term fix would be to make the semantics for Java the same as that of C/C++ (or the other way around, whatever is the 
+  // cleaner semantics.
+  // This just adds the new file to the list of files stored internally (note: this sets the parent of the newFile).
+  // TOO1 (2/28/2014): This is definitely required for Java (ECJ frontend), though C passes without it (I think only
+  //                   by luck :-).
+  //                   The ECJ frontend uses the SgProject internally (via a global SgProject*). Therefore, the
+  //                   SgProject must contain this newly created SgFile, otherwise ECJ won't be able to find it.
+  // project->set_file ( *result );
+     if (project->get_Java_only() == true)
+        {
+       // DQ (3/4/2014): For now we want to output a message and clean this up afterward (likely in the Java language support).
+          printf ("WARNING: Java specific action to add new file to SgProject (using set_file()) (more uniform language handling symantics would avoid this problem) \n");
+          project->set_file ( *result );
+        }
+#else
+  // DQ (3/6/2014): The code below adresses the specific bug faced in the use of the outliner (so we use it directly).
+  // This code was moved ahead of the call to "result->runFrontend(nextErrorCode);" because in the case of Java
+  // the file must be set to be a part of the SgProject before calling the runFrontend() function.
+  // project->set_file ( *result );
+
+     result->set_parent(project);
+
+#if 0
+     printf ("In SageBuilder::buildFile(): Outliner::use_dlopen = %s \n",Outliner::use_dlopen ? "true" : "false");
+#endif
+
+	if(Outliner::enable_debug) cout << "[OutlinerUIUC][buildFile] uow 3." << endl;
+  // DQ (3/5/2014): I need to check with Liao to understand this part of the code better.
+  // I think that the default value for Outliner::use_dlopen is false, so that when the 
+  // Java support is used the true branch is taken.  However, if might be the we need
+  // to support the outliner using the code below and so this would be a bug for the 
+  // outliner.
+     if (!Outliner::use_dlopen)
+        {
+#if 1
+          printf ("In SageBuilder::buildFile(): (after test for (!Outliner::use_dlopen) == true: project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
+#endif
+       // DQ (3/5/2014): If we added the file above, then don't add it here since it is redundant.
+          project->set_file(*result);  // equal to push_back()
+#if 1
+          printf ("In SageBuilder::buildFile(): (after 2nd project->set_file()): project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
+#endif
+        }
+       else
+        {
+#if 0
+          printf ("In SageBuilder::buildFile(): (after test for (!Outliner::use_dlopen) == false: project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
+#endif
+       // Liao, 5/1/2009, 
+       // if the original command line is: gcc -c -o my.o my.c and we want to  
+       // add a new file(mynew.c), the command line for the new file would become "gcc -c -o my.o mynew.c "
+       // which overwrites the object file my.o from my.c and causes linking error.
+       // To avoid this problem, I insert the file at the beginning and let the right object file to be the last generated one
+       //
+       // TODO This is not an elegant fix and it causes some strange assertion failure in addAssociatedNodes(): default case node 
+       // So we only turn this on if Outliner:: use_dlopen is used for now
+       // The semantics of adding a new source file can cause changes to linking phase (new object files etc.)
+       // But ROSE has a long-time bug in handling combined compiling and linking command like "translator -o a.out a.c b.c"
+       // It will generated two command line: "translator -o a.out a.c" and "translator -o a.out b.c", which are totally wrong.
+       // This problem is very relevant to the bug.
+          SgFilePtrList& flist = project->get_fileList();
+          flist.insert(flist.begin(),result);
+
+#if 0
+          printf ("In SageBuilder::buildFile(): (after flist.insert(flist.begin(),result)): project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
+#endif
+        }
+#endif
+
+#if 1
+     printf ("In SageBuilder::buildFile(): (after project->set_file()): project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
+#endif
+
+  // DQ (3/6/2014): For Java, this function can only be called AFTER the SgFile has been added to the file list in the SgProject.
+  // For C/C++ it does not appear to matter if the call is made before the SgFile has been added to the file list in the SgProject.
+  // DQ (6/14/2013): Since we seperated the construction of the SgFile IR nodes from the invocation of the frontend, we have to call the frontend explicitly.
+     result->runFrontend(nextErrorCode);
+
+	if(Outliner::enable_debug) cout << "[OutlinerUIUC][buildFile] uow 5." << endl;
+#if 1
+     printf ("In SageBuilder::buildFile(): (after result->runFrontend()): project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
+#endif
+
+#if 1
+     result->display("SageBuilder::buildFile()");
+#endif
+
+     ROSE_ASSERT(project != NULL);
+     project->set_frontendErrorCode(max(project->get_frontendErrorCode(), nextErrorCode));
+
+	if(Outliner::enable_debug) cout << "[OutlinerUIUC][buildFile] uow 6." << endl;
+  // Not sure why a warning shows up from astPostProcessing.C
+  // SgNode::get_globalMangledNameMap().size() != 0 size = %" PRIuPTR " (clearing mangled name cache)
+     if (result->get_globalMangledNameMap().size() != 0)
+        {
+          result->clearGlobalMangledNameMap();
+        }
+
+     if(Outliner::enable_debug) cout << "[OutlinerUIUC][buildFile] Finishing." << endl;
+     return result;
+#else
+     return NULL;
+#endif
+   }
+
+
+SgSourceFile* 
+Outliner::UIUC::generateNewSourceFile(SgBasicBlock* s, const string& file_name)
+{
+    if(Outliner::enable_debug) {
+	cout << "[OutlinerUIUC][generateNewSourceFile] Starting." << endl;
+    }
+
+    SgSourceFile* new_file = NULL;
+    SgProject * project = SageInterface::getEnclosingNode<SgProject> (s);
+    ROSE_ASSERT(project != NULL);
+    // s could be transformation generated, so use the root SgFile for file name
+    SgFile* cur_file = SageInterface::getEnclosingNode<SgFile> (s);
+    ROSE_ASSERT (cur_file != NULL);
+    //grab the file suffix, 
+    // TODO another way is to generate suffix according to source language type
+    std::string orig_file_name = cur_file->get_file_info()->get_filenameString();
+    if(Outliner::enable_debug) cout << "[OutlinerUIUC][generateNewSourceFile] orig_file_name="<<orig_file_name <<" ." << endl;
+    //cout<<"debug:orig_file_name="<<orig_file_name<<endl;
+    std::string file_suffix = StringUtility::fileNameSuffix(orig_file_name);
+    ROSE_ASSERT(file_suffix !="");
+    std::string new_file_name = file_name+"."+file_suffix;
+    if (!output_path.empty())
+    { // save the outlined function into a specified path
+	new_file_name = StringUtility::stripPathFromFileName(new_file_name);
+	new_file_name= output_path+"/"+new_file_name;
+    }
+    if(Outliner::enable_debug) cout << "[OutlinerUIUC][generateNewSourceFile] new_file_name="<<new_file_name <<" ." << endl;
+
+    // remove pre-existing file with the same name
+    remove (new_file_name.c_str());
+
+    SgFile * tmp_file = UIUC::buildFile(new_file_name, new_file_name,project);
+    if(Outliner::enable_debug) cout << "[OutlinerUIUC][generateNewSourceFile] build file done." << endl;
+    new_file = isSgSourceFile(tmp_file);
+    if(Outliner::enable_debug) cout << "[OutlinerUIUC][generateNewSourceFile] isSgSourceFile done." << endl;
+    //new_file = isSgSourceFile(buildFile(new_file_name, new_file_name,project));
+    //new_file = isSgSourceFile(buildFile(new_file_name, new_file_name));
+    ROSE_ASSERT(new_file != NULL);
+    if(Outliner::enable_debug) {
+	cout << "[OutlinerUIUC][generateNewSourceFile] Finished." << endl;
+    }
+    return new_file;
+}
+
 /**
  * Major work of outlining is done here
  *  Preparations: variable collection
@@ -297,8 +563,12 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
   //new file, cut preprocessing information, collect variables
   // Generate a new source file for the outlined function, if requested
   SgSourceFile* new_file = NULL;
-  if (Outliner::useNewFile)
-    new_file = generateNewSourceFile(s,func_name_str);
+  if (Outliner::useNewFile) {
+    new_file = UIUC::generateNewSourceFile(s,func_name_str);
+    if(Outliner::enable_debug) {
+      cout << "[OutlinerUIUC][outlineBlock] generated new source file." << endl;
+    }
+  }
 
   // Save some preprocessing information for later restoration. 
   AttachedPreprocessingInfoType ppi_before, ppi_after;
