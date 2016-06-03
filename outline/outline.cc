@@ -25,4 +25,5 @@ main (int argc, char* argv[])
 
   cerr << "  [Processed " << count << " outline directives.]" << endl;
   return backend (proj);
+  //return 0;
 }

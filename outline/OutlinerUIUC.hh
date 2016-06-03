@@ -13,6 +13,7 @@
 //#include <TransformUIUC.hh>
 #include <sageBuilder.h>
 #include <OmpAttribute.h>
+#include <TraversalUIUC.hh>
 
 using namespace SageBuilder;
 

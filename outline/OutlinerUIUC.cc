@@ -328,7 +328,12 @@ Outliner::UIUC::buildFile(const std::string& inputFileName, const std::string& o
           testfile.close();
           ofstream outputfile(inputFileName.c_str(),ios::out); 
        // DQ (2/6/2009): I think this comment is helpful to put into the file (helps explain why the file exists).
+       //
+	if (SageInterface::is_Fortran_language ()) { 
           outputfile<<"! Output file generated so that StringUtility::getAbsolutePathFromRelativePath() will see a vaild file ... unparsed file will have rose_ prefix "<<endl;
+	} else {
+          outputfile<<"//Output file generated so that StringUtility::getAbsolutePathFromRelativePath() will see a vaild file ... unparsed file will have rose_ prefix "<<endl;
+	}
           outputfile.close();
         }
        else // file already exists , load and parse it
@@ -559,6 +564,10 @@ Outliner::Result
 Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
 {
   cout << "[OutlinerUIUC][outlineBlock] starting..." << endl;
+
+  visitorTraversal vTr;
+  vTr.traverse(s,preorder);
+  
   //---------step 1. Preparations-----------------------------------
   //new file, cut preprocessing information, collect variables
   // Generate a new source file for the outlined function, if requested
@@ -640,7 +649,7 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
   }
 
   // generate the function and its prototypes if necessary
-  //  printf ("In Outliner::Transform::outlineBlock() function name to build: func_name_str = %s \n",func_name_str.c_str());
+   if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() function name to build: func_name_str = " <<func_name_str.c_str()<< endl;
    
   std::set<SgInitializedName*> restoreVars;
   calculateVariableRestorationSet (syms, readOnlyVars,liveOuts,restoreVars);
@@ -651,6 +660,8 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
    // TODO better handling later on for default case (no flags are turned on at all)
     pdSyms.clear();
     calculateVariableUsingAddressOf (syms, readOnlyVars, pdSyms);
+
+    if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() calculateVariableUsingAddressOf done" << endl;
   }
 
   SgFunctionDeclaration* func = generateFunction (s, func_name_str, syms, pdSyms, restoreVars, struct_decl, glob_scope);
@@ -662,7 +673,7 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
 
   // Retest this...
   ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
-#if 0
+#if 1
   printf ("After resetting the parent: func->get_definition() = %p func->get_definition()->get_body()->get_parent() = %p \n",func->get_definition(),func->get_definition()->get_body()->get_parent());
 #endif
 
@@ -686,6 +697,7 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
   // Retest this...
   ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
 
+  if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() insert done" << endl;
   // reproduce the lost OpenMP pragma attached to a outlining target loop 
   // The assumption is that OmpAttribute is attached to both the pragma and the affected loop
   // in the frontend already.
@@ -698,6 +710,7 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
     OmpSupport::generatePragmaFromOmpAttribute(firstloop);
   }
 
+  if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() loops check done" << endl;
   //-----------Step 4. Replace the outlining target with a function call-------------
 
   // Prepare the parameter of the function call,
@@ -741,6 +754,7 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
 
   ROSE_ASSERT (func_call != NULL);
 
+  if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() generateCall done" << endl;
   // Retest this...
   ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
 
@@ -752,6 +766,8 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
   ROSE_ASSERT(s != NULL);
   ROSE_ASSERT(s->get_statements().empty() == true);
 
+  if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() replaceStatement done" << endl;
+
   // Retest this...
   ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
 
@@ -761,6 +777,8 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
   ASTtools::pastePreprocInfoBack  (ppi_after, func_call);
 
   SageInterface::fixVariableReferences(p_scope);
+
+  if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() fixVariableReferences done" << endl;
 
   //-----------handle dependent declarations, headers if new file is generated-------------
   if (new_file)
@@ -773,14 +791,18 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
 
   // Retest this...
   ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
-#if 0
+#if 1
   printf ("After resetting the parent: func->get_definition() = %p func->get_definition()->get_body()->get_parent() = %p \n",func->get_definition(),func->get_definition()->get_body()->get_parent());
 #endif
 
   ROSE_ASSERT(s != NULL);
   ROSE_ASSERT(s->get_statements().empty() == true);
 
-  if (useNewFile == true)
+  printf ("******************************************************************** \n");
+    printf ("--- func ");
+  vTr.traverse(func,preorder);
+
+  if (useNewFile == true && ! SageInterface::is_Fortran_language())
   {
     // DQ (2/6/2009): I need to write this function to support the
     // insertion of the function into the specified scope.  If the
@@ -803,14 +825,22 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
     ROSE_ASSERT(func->get_firstNondefiningDeclaration() != NULL);
     ROSE_ASSERT(TransformationSupport::getSourceFile(func) == TransformationSupport::getSourceFile(func->get_firstNondefiningDeclaration()));
     ROSE_ASSERT(TransformationSupport::getSourceFile(func->get_scope()) == TransformationSupport::getSourceFile(func->get_firstNondefiningDeclaration()));
-#if 0
+#if 1
     printf ("******************************************************************** \n");
     printf ("Now calling SageInterface::appendStatementWithDependentDeclaration() \n");
     printf ("******************************************************************** \n");
 #endif
     // If the outline function will be placed into it's own file then we need to reconstruct any dependent statements (and #include CPP directives).
     SgFunctionDeclaration* func_orig = const_cast<SgFunctionDeclaration *> (SageInterface::getEnclosingFunctionDeclaration (s));
-    SageInterface::appendStatementWithDependentDeclaration(func,glob_scope,func_orig,exclude_headers);
+
+    printf ("******************************************************************** \n");
+    printf ("--- func_orig ");
+  vTr.traverse(func_orig,preorder);
+
+      SageInterface::appendStatementWithDependentDeclaration(func,glob_scope,func_orig,exclude_headers);
+  
+    if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() appendStatementWithDependentDeclaration done" << endl;
+
     // printf ("DONE: Now calling SageInterface::appendStatementWithDependentDeclaration() \n");
 #else
     printf ("Skipping call to SageInterface::appendStatementWithDependentDeclaration() (testing only)\n");
@@ -823,9 +853,9 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
   // This fails for moreTest3.cpp
   // Run the AST fixup on the AST for the source file.
   SgSourceFile* originalSourceFile = TransformationSupport::getSourceFile(src_scope);
-  //     printf ("##### Calling AstPostProcessing() on SgFile = %s \n",originalSourceFile->getFileName().c_str());
+       printf ("##### Calling AstPostProcessing() on SgFile = %s \n",originalSourceFile->getFileName().c_str());
   AstPostProcessing (originalSourceFile);
-  //     printf ("##### DONE: Calling AstPostProcessing() on SgFile = %s \n",originalSourceFile->getFileName().c_str());
+       printf ("##### DONE: Calling AstPostProcessing() on SgFile = %s \n",originalSourceFile->getFileName().c_str());
 #else
   printf ("Skipping call to AstPostProcessing (originalSourceFile); \n");
 #endif
@@ -838,9 +868,9 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
     // This fails for moreTest3.cpp
     // Run the AST fixup on the AST for the separate file of outlined code.
     SgSourceFile* separateOutlinedSourceFile = TransformationSupport::getSourceFile(glob_scope);
-    //          printf ("##### Calling AstPostProcessing() on SgFile = %s \n",separateOutlinedSourceFile->getFileName().c_str());
+              printf ("##### Calling AstPostProcessing() on SgFile = %s \n",separateOutlinedSourceFile->getFileName().c_str());
     AstPostProcessing (separateOutlinedSourceFile);
-    //          printf ("##### DONE: Calling AstPostProcessing() on SgFile = %s \n",separateOutlinedSourceFile->getFileName().c_str());
+              printf ("##### DONE: Calling AstPostProcessing() on SgFile = %s \n",separateOutlinedSourceFile->getFileName().c_str());
 #else
     printf ("Skipping call to AstPostProcessing (separateOutlinedSourceFile); \n");
 #endif
