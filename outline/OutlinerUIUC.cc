@@ -9,6 +9,16 @@ typedef Rose_STL_Container<SgPragmaDeclaration *> PragmaList_t;
 //! Stores a list of valid outlining targets, used only for Fortran for now
 typedef Rose_STL_Container<SgStatement*> TargetList_t;
 
+static void  dumpVars(const ASTtools::VarSymSet_t& syms) {
+	cout << "[dumpVars] begin ";
+	for (ASTtools::VarSymSet_t::const_iterator i = syms.begin (); i != syms.end (); ++i) 
+	{
+//		SageInterface::dumpInfo(i);			
+		cout << (*i)->get_name().getString() << " ";	
+
+	}
+	cout << " end" << endl;
+}
 
 //!  A helper function to decide if some variables need to be restored from their clones in the end of the outlined function
 // This is needed to support variable cloning 
@@ -486,7 +496,7 @@ Outliner::UIUC::buildFile(const std::string& inputFileName, const std::string& o
      printf ("In SageBuilder::buildFile(): (after result->runFrontend()): project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
 #endif
 
-#if 1
+#if 0
      result->display("SageBuilder::buildFile()");
 #endif
 
@@ -564,9 +574,13 @@ Outliner::Result
 Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
 {
   cout << "[OutlinerUIUC][outlineBlock] starting..." << endl;
+  
+  bool debugTraverse = false;
 
   visitorTraversal vTr;
-  vTr.traverse(s,preorder);
+  if (debugTraverse) {
+    vTr.traverse(s,preorder);
+  }
   
   //---------step 1. Preparations-----------------------------------
   //new file, cut preprocessing information, collect variables
@@ -590,6 +604,68 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
   ASTtools::VarSymSet_t syms, pdSyms;
   collectVars (s, syms);
 
+//  dumpVars(syms);
+
+  // Thiago
+  // Check if the variables are loop
+  if(SageInterface::is_C_language() || SageInterface::is_C99_language() || SageInterface::is_Cxx_language()) {
+	  Rose_STL_Container <SgNode*>  loops_a = NodeQuery::querySubTree(s,V_SgForStatement);
+
+	  if (loops_a.size()>0){
+		  Rose_STL_Container <SgNode*>::iterator liter =loops_a.begin();
+		  SgInitializedName* ivar = NULL;  	
+		  if(!SageInterface::isCanonicalForLoop(*liter, &ivar)){
+			  cerr << "[OutlinerUIUC][outlineBlock] Not a cannonial Lopp" << endl;	
+			  SageInterface::dumpInfo(*liter);
+			  ROSE_ASSERT(false);
+		  } else {
+			  cout << "CanonicalLoop !!!" << endl;
+			  SageInterface::dumpInfo(*liter);
+		  }
+
+	  }  else {
+
+		  cout << "[OutlinerUIUC][outlineBlock] ." << endl;
+	  }
+  } else if(SageInterface::is_Fortran_language()) {
+	  Rose_STL_Container <SgNode*>  loops_a = NodeQuery::querySubTree(s,V_SgFortranDo);
+
+	  if (loops_a.size()>0){
+		  Rose_STL_Container <SgNode*>::iterator liter =loops_a.begin();
+		  SgFortranDo * fs = isSgFortranDo(*liter);
+		  if(fs!=NULL) {
+		 	SgInitializedName* ivar = NULL;  	
+		  	if(!SageInterface::isCanonicalDoLoop(fs, &ivar)){
+			  cerr << "[OutlinerUIUC][outlineBlock] Not a cannonial Lopp" << endl;	
+			  SageInterface::dumpInfo(*liter);
+			  ROSE_ASSERT(false);
+		  	} else {
+			  cout << "CanonicalLoop !!!" << endl;
+			  SageInterface::dumpInfo(*liter);
+		  	}
+		  } else {
+			 cerr<<"Error. OutlineUIUC, illegal Fortran loop type:"<< (*liter)->class_name()<<endl; 
+			ROSE_ASSERT(false);
+		  }
+	  }  else {
+
+		  cout << "[OutlinerUIUC][outlineBlock] ." << endl;
+	  }
+  }	
+
+/*  for (ASTtools::VarSymSet_t::const_iterator i = syms.begin (); i != syms.end (); ++i) 
+  {
+	SageInterface::dumpInfo(i);			
+    cout << (*i)->get_name().getString() << " ";	
+    if(SageInterface::isLoopIndexVariable((*i)->get_declaration(), s)) {
+      cout << "True"; 			
+    } else {
+      cout << "False";
+    }
+    cout << endl;
+
+  }
+*/	
   // prepare necessary analysis to optimize the outlining 
   //-----------------------------------------------------------------
   std::set<SgInitializedName*> readOnlyVars;
@@ -652,6 +728,10 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
    if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() function name to build: func_name_str = " <<func_name_str.c_str()<< endl;
    
   std::set<SgInitializedName*> restoreVars;
+
+  /**
+   *
+   */
   calculateVariableRestorationSet (syms, readOnlyVars,liveOuts,restoreVars);
 
   if (Outliner::enable_classic) // merge readOnlyVars and pdSyms into pdSyms, only when no wrapper parameter is used && enable_classic is on
@@ -798,9 +878,11 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
   ROSE_ASSERT(s != NULL);
   ROSE_ASSERT(s->get_statements().empty() == true);
 
-  printf ("******************************************************************** \n");
-    printf ("--- func ");
-  vTr.traverse(func,preorder);
+  if (debugTraverse) {
+    printf ("******************************************************************** \n");
+      printf ("--- func ");
+    vTr.traverse(func,preorder);
+  }
 
   if (useNewFile == true && ! SageInterface::is_Fortran_language())
   {
@@ -833,9 +915,11 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
     // If the outline function will be placed into it's own file then we need to reconstruct any dependent statements (and #include CPP directives).
     SgFunctionDeclaration* func_orig = const_cast<SgFunctionDeclaration *> (SageInterface::getEnclosingFunctionDeclaration (s));
 
-    printf ("******************************************************************** \n");
-    printf ("--- func_orig ");
-  vTr.traverse(func_orig,preorder);
+    if (debugTraverse) {
+      printf ("******************************************************************** \n");
+      printf ("--- func_orig ");
+      vTr.traverse(func_orig,preorder);
+    }
 
       SageInterface::appendStatementWithDependentDeclaration(func,glob_scope,func_orig,exclude_headers);
   
@@ -974,3 +1058,5 @@ size_t Outliner::UIUC::outlineAll(SgProject * project)
 	}
 	return num_outlined;
 }
+
+
