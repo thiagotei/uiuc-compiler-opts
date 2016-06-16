@@ -20,6 +20,18 @@ static void  dumpVars(const ASTtools::VarSymSet_t& syms) {
 	cout << " end" << endl;
 }
 
+static void  dumpInitdNames(const std::set< SgInitializedName *>& syms) {
+	cout << "[dumpVars] begin ";
+	for (std::set< SgInitializedName *>::const_iterator i = syms.begin (); i != syms.end (); ++i) 
+	{
+//		sageinterface::dumpinfo(i);			
+		cout << (*i)->get_name().getString() << " ";	
+
+	}
+	cout << " end" << endl;
+}
+
+
 //!  A helper function to decide if some variables need to be restored from their clones in the end of the outlined function
 // This is needed to support variable cloning 
 // Input are:
@@ -50,6 +62,7 @@ static void calculateVariableRestorationSet(const ASTtools::VarSymSet_t& syms,
       restoreVars.insert(i_name);
   }
 }
+
 
 //! A helper function to decide for the classic outlining, if a variable should be passed using its original type (a) or its pointer type (&a)
 // For simplicity, we assuming Pass-by-reference (using AddressOf()) = all_variables - read_only_variables 
@@ -563,6 +576,21 @@ Outliner::UIUC::generateNewSourceFile(SgBasicBlock* s, const string& file_name)
     return new_file;
 }
 
+/*Copy From SageInterface*/
+static SgExpression* SkipCasting (SgExpression* exp)
+{
+  SgCastExp* cast_exp = isSgCastExp(exp);
+   if (cast_exp != NULL)
+   {
+      SgExpression* operand = cast_exp->get_operand();
+      assert(operand != 0);
+      return SkipCasting(operand);
+   }
+  else
+    return exp;
+}
+
+
 /**
  * Major work of outlining is done here
  *  Preparations: variable collection
@@ -607,65 +635,100 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
 //  dumpVars(syms);
 
   // Thiago
+  // Get the loop variable indexes to be removed.
+  std::set<SgInitializedName*> loopIndexVariables;
+
+
   // Check if the variables are loop
   if(SageInterface::is_C_language() || SageInterface::is_C99_language() || SageInterface::is_Cxx_language()) {
 	  Rose_STL_Container <SgNode*>  loops_a = NodeQuery::querySubTree(s,V_SgForStatement);
-
-	  if (loops_a.size()>0){
-		  Rose_STL_Container <SgNode*>::iterator liter =loops_a.begin();
-		  SgInitializedName* ivar = NULL;  	
-		  if(!SageInterface::isCanonicalForLoop(*liter, &ivar)){
-			  cerr << "[OutlinerUIUC][outlineBlock] Not a cannonial Lopp" << endl;	
-			  SageInterface::dumpInfo(*liter);
+	  for(Rose_STL_Container<SgNode*>::const_iterator liter=loops_a.begin(); 
+		liter != loops_a.end(); liter++ )
+	  {
+		  SgForStatement* fs = isSgForStatement(*liter); 
+		  if(fs == NULL) {
+			  cerr << "[OutlinerUIUC][outlineBlock] Error! It is not a For loop." << endl;	
 			  ROSE_ASSERT(false);
-		  } else {
-			  cout << "CanonicalLoop !!!" << endl;
-			  SageInterface::dumpInfo(*liter);
+		  } 
+
+		  // SgInitializedName* ivar = NULL;  	
+		  SgStatementPtrList & init = fs->get_init_stmt();
+		  if(init.size() != 1) {
+			  cerr << "[OutlinerUIUC][outlineBlock] Error! For loop initialization statement with size " << init.size() << ", should be 1." << endl;	
+			  ROSE_ASSERT(false);
+		  } 
+
+		  SgExpression *ivarast;
+		  SgStatement* init1 = init.front();
+		  SgInitializedName* ivarname=NULL;
+
+		  //consider C99 style: for (int i=0;...)  
+		  if (isSgVariableDeclaration(init1))
+		  {
+			  SgVariableDeclaration* decl = isSgVariableDeclaration(init1);
+			  ivarname = decl->get_variables().front();
+			  ROSE_ASSERT(ivarname != NULL);
+		  }// other regular case: for (i=0;..)
+		  else if (SageInterface::isAssignmentStatement(init1, &ivarast))
+		  {
+			  SgVarRefExp* var = isSgVarRefExp(SkipCasting(ivarast));
+			  if (var)
+			  {
+				  ivarname = var->get_symbol()->get_declaration();
+			  }
 		  }
-
-	  }  else {
-
-		  cout << "[OutlinerUIUC][outlineBlock] ." << endl;
-	  }
-  } else if(SageInterface::is_Fortran_language()) {
+		  if (ivarname != NULL) {
+			cout << "Loop var " << ivarname->get_name().getString()<< " ." << endl;
+			loopIndexVariables.insert(ivarname);
+		  } else {
+			cout << "Error! Could not get varname" << endl;
+		  }
+		  
+//			  SageInterface::dumpInfo(*liter);
+	  } 
+   } else if(SageInterface::is_Fortran_language()) {
 	  Rose_STL_Container <SgNode*>  loops_a = NodeQuery::querySubTree(s,V_SgFortranDo);
 
-	  if (loops_a.size()>0){
-		  Rose_STL_Container <SgNode*>::iterator liter =loops_a.begin();
+	  for(Rose_STL_Container<SgNode*>::const_iterator liter=loops_a.begin(); 
+		liter != loops_a.end(); liter++ )
+	  {  
 		  SgFortranDo * fs = isSgFortranDo(*liter);
-		  if(fs!=NULL) {
-		 	SgInitializedName* ivar = NULL;  	
-		  	if(!SageInterface::isCanonicalDoLoop(fs, &ivar)){
-			  cerr << "[OutlinerUIUC][outlineBlock] Not a cannonial Lopp" << endl;	
-			  SageInterface::dumpInfo(*liter);
-			  ROSE_ASSERT(false);
-		  	} else {
-			  cout << "CanonicalLoop !!!" << endl;
-			  SageInterface::dumpInfo(*liter);
-		  	}
-		  } else {
-			 cerr<<"Error. OutlineUIUC, illegal Fortran loop type:"<< (*liter)->class_name()<<endl; 
+		  if(fs == NULL) {
+			cerr<<"Error. OutlineUIUC, illegal Fortran loop type: "<< (*liter)->class_name()<<endl; 
 			ROSE_ASSERT(false);
 		  }
-	  }  else {
 
-		  cout << "[OutlinerUIUC][outlineBlock] ." << endl;
-	  }
-  }	
+		  // 1. Check initialization statement is something like i=xx;
+		  SgExpression * init = fs->get_initialization();
+		  if (init == NULL) {
+			cerr<<"Error. OutlineUIUC, null Fortran loop initialization." << endl; 
+			ROSE_ASSERT(false);
+		  }
 
-/*  for (ASTtools::VarSymSet_t::const_iterator i = syms.begin (); i != syms.end (); ++i) 
-  {
-	SageInterface::dumpInfo(i);			
-    cout << (*i)->get_name().getString() << " ";	
-    if(SageInterface::isLoopIndexVariable((*i)->get_declaration(), s)) {
-      cout << "True"; 			
-    } else {
-      cout << "False";
-    }
-    cout << endl;
+		  SgAssignOp* init_assign = isSgAssignOp (init);
+		  SgInitializedName* ivarname=NULL;
 
-  }
-*/	
+		  if (init_assign)
+		  {
+			  SgVarRefExp* var = isSgVarRefExp(init_assign->get_lhs_operand());
+			  if (var) {
+				  ivarname = var->get_symbol()->get_declaration();
+				  cout << "Loop var " << ivarname->get_name().getString() << " ." << endl;
+				  loopIndexVariables.insert(ivarname);
+			  } else {
+				cerr<<"Error. OutlineUIUC, null Fortran loop initialization var." << endl; 
+				ROSE_ASSERT(false);
+			  }
+		  }
+
+		  //Check loop index's type
+		  if (!SageInterface::isStrictIntegerType(ivarname->get_type())) {
+			cerr<<"Error. OutlineUIUC, Fortran loop initialization type not integer."<< endl; 
+			ROSE_ASSERT(false);
+		  }
+	  }   
+   }	
+
   // prepare necessary analysis to optimize the outlining 
   //-----------------------------------------------------------------
   std::set<SgInitializedName*> readOnlyVars;
@@ -742,6 +805,28 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
     calculateVariableUsingAddressOf (syms, readOnlyVars, pdSyms);
 
     if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() calculateVariableUsingAddressOf done" << endl;
+  }
+
+  /*
+ * Remover the loop variables.
+ */
+ 
+
+/*
+ * TODO: remove variables are not loop indexes but are temporaries or add a restrict. 
+ */ 
+ 
+  if(Outliner::enable_debug) {
+	cout << "syms ";
+	dumpVars(syms);
+	cout << "pdSyms ";
+	dumpVars(pdSyms);	
+	cout << "liveIns ";
+	dumpInitdNames(liveIns);
+	cout << "liveOuts ";
+	dumpInitdNames(liveOuts);
+	cout << "restoreVars ";
+	dumpInitdNames(restoreVars);
   }
 
   SgFunctionDeclaration* func = generateFunction (s, func_name_str, syms, pdSyms, restoreVars, struct_decl, glob_scope);
