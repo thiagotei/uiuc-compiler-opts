@@ -590,6 +590,181 @@ static SgExpression* SkipCasting (SgExpression* exp)
     return exp;
 }
 
+Outliner::Result
+Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
+{
+  cout << "[OutlinerUIUC][outlineBlock] starting..." << endl;
+
+  //---------step 1. Preparations-----------------------------------
+  //new file, cut preprocessing information, collect variables
+  // Generate a new source file for the outlined function, if requested
+  SgSourceFile* new_file = NULL;
+  if (Outliner::useNewFile) {
+    new_file = UIUC::generateNewSourceFile(s,func_name_str);
+    if(Outliner::enable_debug) {
+      cout << "[OutlinerUIUC][outlineBlock] generated new source file." << endl;
+    }
+  }
+
+  // Save some preprocessing information for later restoration. 
+  AttachedPreprocessingInfoType ppi_before, ppi_after;
+  ASTtools::cutPreprocInfo (s, PreprocessingInfo::before, ppi_before);
+  ASTtools::cutPreprocInfo (s, PreprocessingInfo::after, ppi_after);
+
+  // Determine variables to be passed to outlined routine.
+  // ----------------------------------------------------------
+  // Also collect symbols which must use pointer dereferencing if replaced during outlining
+  ASTtools::VarSymSet_t syms, pdSyms;
+  collectVars (s, syms);
+
+  // prepare necessary analysis to optimize the outlining 
+  //-----------------------------------------------------------------
+  std::set<SgInitializedName*> readOnlyVars;
+  std::set< SgInitializedName *> liveIns, liveOuts;
+  // Collect read-only variables of the outlining target
+
+  if (Outliner::temp_variable)
+  {
+    SageInterface::collectReadOnlyVariables(s,readOnlyVars);
+    // Collect use by address plus non-assignable variables
+    // They must be passed by reference if they need to be passed as parameters
+    // TODO: this is not accurate: array variables are not assignable , but they should not using pointer dereferencing 
+    ASTtools::collectPointerDereferencingVarSyms(s,pdSyms);
+
+    // liveness analysis
+    SgStatement* firstStmt = (s->get_statements())[0];
+    if (isSgForStatement(firstStmt)&& enable_liveness)
+    {
+      LivenessAnalysis * liv = SageInterface::call_liveness_analysis (SageInterface::getProject());
+      SageInterface::getLiveVariables(liv, isSgForStatement(firstStmt), liveIns, liveOuts);
+    }
+
+    if (Outliner::enable_debug)
+    {
+      cout<<"Outliner::Transform::generateFunction() -----Found "<<readOnlyVars.size()<<" read only variables..:";
+      for (std::set<SgInitializedName*>::const_iterator iter = readOnlyVars.begin();
+          iter!=readOnlyVars.end(); iter++)
+        cout<<" "<<(*iter)->get_name().getString()<<" ";
+      cout<<endl;
+      cout<<"Outliner::Transform::generateFunction() -----Found "<<liveOuts.size()<<" live out variables..:";
+      for (std::set<SgInitializedName*>::const_iterator iter = liveOuts.begin();
+          iter!=liveOuts.end(); iter++)
+        cout<<" "<<(*iter)->get_name().getString()<<" ";
+      cout<<endl; 
+    }
+  }
+
+  // Insert outlined function.
+  // grab target scope first
+  SgGlobal* glob_scope = const_cast<SgGlobal *> (TransformationSupport::getGlobalScope (s));
+
+  if (Outliner::useNewFile)  // change scope to the one within the new source file
+  {
+    glob_scope = new_file->get_globalScope();
+  }
+
+  // generate the function and its prototypes if necessary
+   if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() function name to build: func_name_str = " <<func_name_str.c_str()<< endl;
+   
+  std::set<SgInitializedName*> restoreVars;
+
+  /**
+   *
+   */
+  calculateVariableRestorationSet (syms, readOnlyVars,liveOuts,restoreVars);
+
+  if(Outliner::enable_debug) {
+	cout << "syms ";
+	dumpVars(syms);
+	cout << "pdSyms ";
+	dumpVars(pdSyms);	
+	cout << "liveIns ";
+	dumpInitdNames(liveIns);
+	cout << "liveOuts ";
+	dumpInitdNames(liveOuts);
+	cout << "restoreVars ";
+	dumpInitdNames(restoreVars);
+  }
+
+  SgFunctionDeclaration* func = generateFunction (s, func_name_str, syms, pdSyms, restoreVars, NULL, glob_scope);
+  ROSE_ASSERT (func != NULL);
+  ROSE_ASSERT(glob_scope->lookup_function_symbol(func->get_name()));
+
+  // DQ (2/26/2009): At this point "s" has been reduced to an empty block.
+  ROSE_ASSERT(s->get_statements().empty() == true);
+
+  // Retest this...
+  ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
+
+  //-----------Step 3. Insert the outlined function -------------
+  // DQ (2/16/2009): Added (with Liao) the target block which the outlined function will replace.
+  // Insert the function and its prototype as necessary  
+  ROSE_ASSERT(glob_scope->lookup_function_symbol(func->get_name()));
+  insert (func, glob_scope, s); //Outliner::insert() 
+  ROSE_ASSERT(glob_scope->lookup_function_symbol(func->get_name()));
+  //
+  // Retest this...
+  ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
+
+//-----------Step 4. Replace the outlining target with a function call-------------
+
+  // Generate a call to the outlined function.
+  SgScopeStatement * p_scope = s->get_scope();
+  ROSE_ASSERT(p_scope);
+
+  SgStatement *func_call = NULL;
+  func_call = generateCall (func, syms, readOnlyVars, "", p_scope);
+
+  ROSE_ASSERT (func_call != NULL);
+
+  if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() generateCall done" << endl;
+  // Retest this...
+  ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
+
+  // What is this doing (what happens to "s")
+  //  cout<<"Debug before replacement(s, func_call), s is\n "<< s<<endl; 
+  //     SageInterface::insertStatementAfter(s,func_call);
+  SageInterface::replaceStatement(s,func_call);
+
+  ROSE_ASSERT(s != NULL);
+  ROSE_ASSERT(s->get_statements().empty() == true);
+
+  if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() replaceStatement done" << endl;
+
+  // Retest this...
+  ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
+
+  // Restore preprocessing information.
+  ASTtools::moveInsidePreprocInfo (s, func->get_definition ()->get_body ());
+  ASTtools::pastePreprocInfoFront (ppi_before, func_call);
+  ASTtools::pastePreprocInfoBack  (ppi_after, func_call);
+
+  SageInterface::fixVariableReferences(p_scope);
+
+  if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() fixVariableReferences done" << endl;
+
+  //-----------handle dependent declarations, headers if new file is generated-------------
+  if (new_file)
+  {
+    SageInterface::fixVariableReferences(new_file);
+    // SgProject * project2= new_file->get_project();
+    // AstTests::runAllTests(project2);// turn it off for now
+    // project2->unparse();
+  }
+
+  // Retest this...
+  ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
+#if 1
+  printf ("After resetting the parent: func->get_definition() = %p func->get_definition()->get_body()->get_parent() = %p \n",func->get_definition(),func->get_definition()->get_body()->get_parent());
+#endif
+
+  ROSE_ASSERT(s != NULL);
+  ROSE_ASSERT(s->get_statements().empty() == true);
+
+  cout << "[OutlinerUIUC][outlineBlock] ending..." << endl;
+  return Result (func, func_call, new_file);
+
+}
 
 /**
  * Major work of outlining is done here
@@ -599,9 +774,9 @@ static SgExpression* SkipCasting (SgExpression* exp)
  *  Append dependent declarations,headers to new file if needed
  */
 Outliner::Result
-Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
+Outliner::UIUC::OLDoutlineBlock (SgBasicBlock* s, const string& func_name_str)
 {
-  cout << "[OutlinerUIUC][outlineBlock] starting..." << endl;
+  cout << "[OutlinerUIUC][OLDoutlineBlock] starting..." << endl;
   
   bool debugTraverse = false;
 
@@ -1145,3 +1320,48 @@ size_t Outliner::UIUC::outlineAll(SgProject * project)
 }
 
 
+void Outliner::UIUC::commandLineProcessing(std::vector<std::string> &argvList)
+{
+  if (CommandlineProcessing::isOption (argvList,"-rose:outline:","enable_debug",true))
+  {
+    cout<<"Enabling debugging mode for outlined functions..."<<endl;
+    enable_debug= true;
+  }
+ 
+  if (CommandlineProcessing::isOption (argvList,"-rose:outline:","temp_variable",true))
+  {
+    if (enable_debug)
+      cout<<"Enabling using temp variables to reduce pointer dereferencing for outlined functions..."<<endl;
+    temp_variable = true;
+  }
+
+  if (CommandlineProcessing::isOption (argvList,"-rose:outline:","enable_liveness",true))
+  {
+  	if (temp_variable)
+  	{
+      		enable_liveness = true;
+	    	if (enable_debug)
+      			cout<<"Enabling using liveness analysis to reduce restoring statements..."<<endl;
+  	} else {
+		cerr << "WARNING! In order to enable liveness is necessary to enable temp_variable first." << endl;
+	}
+  }
+
+  useNewFile= true;
+  if (enable_debug) cout<<"Enabling new source file for outlined functions..."<<endl;
+
+  // keep --help option after processing, let other modules respond also
+  if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
+      (CommandlineProcessing::isOption (argvList,"-help","",false)))
+  {
+    cout<<"UIUC Outliner-specific options"<<endl;
+    cout<<"Usage: outline [OPTION]... FILENAME..."<<endl;
+    cout<<"Main operation mode:"<<endl;
+    cout<<"\t-rose:outline:temp_variable                    use temp variables to reduce pointer dereferencing for the variables to be passed"<<endl;
+    cout<<"\t-rose:outline:enable_liveness                  use liveness analysis to reduce restoring statements if temp_variable is turned on"<<endl;
+  //  cout<<"\t-rose:outline:new_file                         use a new source file for the generated outlined function"<<endl;
+    cout<<"\t-rose:outline:enable_debug                     run outliner in a debugging mode"<<endl;
+    cout <<"---------------------------------------------------------------"<<endl;
+  }
+
+}

@@ -14,7 +14,7 @@ main (int argc, char* argv[])
 {
   //! Accepting command line options to the outliner
   vector<string> argvList(argv,argv+argc);
-  Outliner::commandLineProcessing(argvList);
+  Outliner::UIUC::commandLineProcessing(argvList);
 
   SgProject* proj = frontend (argvList);
   ROSE_ASSERT (proj);
