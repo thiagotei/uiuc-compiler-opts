@@ -31,12 +31,14 @@ ROSE_LIBS = $(ROSE_LIB_DIR)/librose.la
 
 ROSE_SOURCE_DIR = ../../../../src-git/exampleTranslators/documentedExamples/simpleTranslatorExamples
 
+JAVA_LIB_DIR = /usr/workspace/wsa/bluenet/thiago/spack/opt/spack/chaos_5_x86_64_ib/gcc-4.4.7/jdk-8u77-linux-x64-eqljub5l3poe75o63bpjv7hxxofjr7qw/jre/lib/amd64/server
+
 CC                    = gcc
 CXX                   = g++
 CPPFLAGS              = 
 #CXXCPPFLAGS           = @CXXCPPFLAGS@
 CXXFLAGS              =   -O2 -Wall -D__STDC_CONSTANT_MACROS
-LDFLAGS               = -Wl,-rpath -Wl,${ROSE_LIB_DIR} #-Wl,${BOOST_LIB_DIR} 
+LDFLAGS               = -Wl,-rpath,${ROSE_LIB_DIR} -Wl,-rpath,${BOOST_LIB_DIR} -Wl,-rpath,${JAVA_LIB_DIR} 
 
 # Default make rule to use
 all: outline 

@@ -28,6 +28,8 @@ namespace Outliner
 
 	namespace UIUC
 	{
+		std::string newFileName;
+		int newFileIndex;
 		size_t	outlineAll(SgProject * project);
 		Outliner::Result outline(SgPragmaDeclaration* decl);	
 		Outliner::Result outline(SgStatement* s);		

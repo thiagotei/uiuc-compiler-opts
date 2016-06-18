@@ -249,7 +249,19 @@ Outliner::Result
 Outliner::UIUC::outline (SgStatement* s)
 { 
 	cout << "[OutlinerUIUC] outline (s)" << endl;
-  string func_name = generateFuncName (s);
+	string func_name;
+	if(newFileName.size() == 0) {
+		func_name = generateFuncName (s);
+	} else {
+		stringstream ss;
+		ss << newFileIndex;
+		func_name = Outliner::UIUC::newFileName + "_" + ss.str();
+		newFileIndex++;
+	}
+
+//	if(Outliner::enable_debug) 
+	cout << "[Outliner:UIUC:outline] file name used " << func_name << endl; 
+
   return UIUC::outline (s, func_name);
 }
 
@@ -460,12 +472,12 @@ Outliner::UIUC::buildFile(const std::string& inputFileName, const std::string& o
   // outliner.
      if (!Outliner::use_dlopen)
         {
-#if 1
+#if 0
           printf ("In SageBuilder::buildFile(): (after test for (!Outliner::use_dlopen) == true: project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
 #endif
        // DQ (3/5/2014): If we added the file above, then don't add it here since it is redundant.
           project->set_file(*result);  // equal to push_back()
-#if 1
+#if 0
           printf ("In SageBuilder::buildFile(): (after 2nd project->set_file()): project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
 #endif
         }
@@ -495,7 +507,7 @@ Outliner::UIUC::buildFile(const std::string& inputFileName, const std::string& o
         }
 #endif
 
-#if 1
+#if 0
      printf ("In SageBuilder::buildFile(): (after project->set_file()): project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
 #endif
 
@@ -505,7 +517,7 @@ Outliner::UIUC::buildFile(const std::string& inputFileName, const std::string& o
      result->runFrontend(nextErrorCode);
 
 	if(Outliner::enable_debug) cout << "[OutlinerUIUC][buildFile] uow 5." << endl;
-#if 1
+#if 0
      printf ("In SageBuilder::buildFile(): (after result->runFrontend()): project = %p project->get_fileList_ptr()->get_listOfFiles().size() = %" PRIuPTR " \n",project,project->get_fileList_ptr()->get_listOfFiles().size());
 #endif
 
@@ -754,12 +766,53 @@ Outliner::UIUC::outlineBlock (SgBasicBlock* s, const string& func_name_str)
 
   // Retest this...
   ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
-#if 1
+#if 0
   printf ("After resetting the parent: func->get_definition() = %p func->get_definition()->get_body()->get_parent() = %p \n",func->get_definition(),func->get_definition()->get_body()->get_parent());
 #endif
 
   ROSE_ASSERT(s != NULL);
   ROSE_ASSERT(s->get_statements().empty() == true);
+
+  if (useNewFile == true && ! SageInterface::is_Fortran_language())
+  {
+    // DQ (2/6/2009): I need to write this function to support the
+    // insertion of the function into the specified scope.  If the
+    // file associated with the scope is marked as compiler generated 
+    // (or as a transformation) then the declarations referenced in the 
+    // function must be copied as well (those not in include files)
+    // and the include files must be copies also. If the SgFile
+    // is not compiler generated (or a transformation) then we just
+    // append the function to the scope (trivial case).
+
+    // I am passing in the target_func so that I can get the location 
+    // in the file from which we want to generate a matching context.
+    // It would be better if this were the location of the new function call
+    // to the outlined function (since dependent declaration in the function
+    // containing the outlined code (loop nest, for example) might contain
+    // relevant typedefs which have to be created in the new file (or the 
+    // outlined function as a special case).
+
+#if 1
+    ROSE_ASSERT(func->get_firstNondefiningDeclaration() != NULL);
+    ROSE_ASSERT(TransformationSupport::getSourceFile(func) == TransformationSupport::getSourceFile(func->get_firstNondefiningDeclaration()));
+    ROSE_ASSERT(TransformationSupport::getSourceFile(func->get_scope()) == TransformationSupport::getSourceFile(func->get_firstNondefiningDeclaration()));
+#if 0
+    printf ("******************************************************************** \n");
+    printf ("Now calling SageInterface::appendStatementWithDependentDeclaration() \n");
+    printf ("******************************************************************** \n");
+#endif
+    // If the outline function will be placed into it's own file then we need to reconstruct any dependent statements (and #include CPP directives).
+    SgFunctionDeclaration* func_orig = const_cast<SgFunctionDeclaration *> (SageInterface::getEnclosingFunctionDeclaration (s));
+
+    SageInterface::appendStatementWithDependentDeclaration(func,glob_scope,func_orig,exclude_headers);
+  
+    if(Outliner::enable_debug) cout << "In Outliner::Transform::outlineBlock() appendStatementWithDependentDeclaration done" << endl;
+
+    // printf ("DONE: Now calling SageInterface::appendStatementWithDependentDeclaration() \n");
+#else
+    printf ("Skipping call to SageInterface::appendStatementWithDependentDeclaration() (testing only)\n");
+#endif
+  }
 
   cout << "[OutlinerUIUC][outlineBlock] ending..." << endl;
   return Result (func, func_call, new_file);
@@ -1013,7 +1066,7 @@ Outliner::UIUC::OLDoutlineBlock (SgBasicBlock* s, const string& func_name_str)
 
   // Retest this...
   ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
-#if 1
+#if 0
   printf ("After resetting the parent: func->get_definition() = %p func->get_definition()->get_body()->get_parent() = %p \n",func->get_definition(),func->get_definition()->get_body()->get_parent());
 #endif
 
@@ -1131,7 +1184,7 @@ Outliner::UIUC::OLDoutlineBlock (SgBasicBlock* s, const string& func_name_str)
 
   // Retest this...
   ROSE_ASSERT(func->get_definition()->get_body()->get_parent() == func->get_definition());
-#if 1
+#if 0
   printf ("After resetting the parent: func->get_definition() = %p func->get_definition()->get_body()->get_parent() = %p \n",func->get_definition(),func->get_definition()->get_body()->get_parent());
 #endif
 
@@ -1240,7 +1293,19 @@ Outliner::UIUC::outline (SgPragmaDeclaration* decl)
 		return Result ();
 	//cout<<"Debug: OutlinerUIUC::outline(), outlining target is:"<<s<<endl;
 	// Generate outlined function, removing 's' from the tree.
-	string name = generateFuncName (s);
+	string name;
+	if(newFileName.size() == 0) {
+		name = generateFuncName (s);
+	} else {
+		stringstream ss;
+		ss << newFileIndex;
+		name = Outliner::UIUC::newFileName + "_" + ss.str();+
+		newFileIndex++;
+	}
+
+//	if(Outliner::enable_debug) 
+	cout << "[Outliner:UIUC:outline] file name used " << name << endl; 
+
 	Result result = Outliner::UIUC::outline (s, name);
 	if (!preproc_only_)
 	{
@@ -1345,6 +1410,11 @@ void Outliner::UIUC::commandLineProcessing(std::vector<std::string> &argvList)
   	} else {
 		cerr << "WARNING! In order to enable liveness is necessary to enable temp_variable first." << endl;
 	}
+  }
+
+  Outliner::UIUC::newFileIndex = 0; 
+  if (CommandlineProcessing::isOptionWithParameter(argvList,"-rose:outline:","newFileName", newFileName, true)) {
+	cout <<  "New file generated with name " << newFileName << endl;	
   }
 
   useNewFile= true;
