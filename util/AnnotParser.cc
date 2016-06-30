@@ -1,0 +1,165 @@
+#include "AnnotParser.hh"
+
+// =====================================================================
+
+/*
+ *  \brief Collects all outlining pragmas.
+ *
+ * This routine scans the given project for all outlining pragmas, and
+ * returns them in the order in which they should be processed.
+ *
+ * The ordering is important because neither preorder nor postorder
+ * tree traversals yield the desired bottomup processing for outlining
+ * pragmas. To see why, consider the following code example:
+ *
+ * \code
+ * #pragma rose_outline
+ * {
+ *   #pragma rose_outline
+ *   statement1;
+ * }
+ * \endcode
+ *
+ * The corresponding AST is:
+ *
+ *   SgBasicBlock1
+ *     /      \
+ *    /        \
+ * SgPragma1  SgBasicBlock2
+ *              /      \
+ *          SgPragma2  SgStatement1
+ *
+ * The standard traversal orders are:
+ *
+ * - Preorder: bb1, pragma1, bb2, pragma2, stmt1
+ * - Postorder: pragma1, pragma2, stmt1,bb2, bb1
+ *
+ * In both cases, pragma1 is always visited before pragma2.
+ *
+ * The routine obtains a "correct" ordering by using the default
+ * preorder AST query and then reversing the results.  In this we, we
+ * obtain the ordering:
+ *
+ * - stmt1, pragma2, bb2,pragma1, bb1
+ */
+size_t
+ICE::AnnotParser::collectPragmas (SgProject* proj, PragmaList_t& pragmas) 
+{
+  typedef Rose_STL_Container<SgNode *> NodeList_t;
+  NodeList_t raw_list = NodeQuery::querySubTree (proj, V_SgPragmaDeclaration);
+  size_t count = 0;
+  for (NodeList_t::reverse_iterator i = raw_list.rbegin ();
+       i != raw_list.rend (); ++i)
+    {
+      SgPragmaDeclaration* decl = isSgPragmaDeclaration (*i);
+      if (processPragma (decl))
+        {
+          pragmas.push_back (decl);
+          ++count;
+        }
+    }
+  return count;
+}
+
+
+size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& targets) 
+{
+  typedef Rose_STL_Container<SgNode *> NodeList_t;
+  NodeList_t raw_list = NodeQuery::querySubTree (proj, V_SgStatement);
+  size_t count = 0;
+  for (NodeList_t::reverse_iterator i = raw_list.rbegin ();
+      i != raw_list.rend (); ++i)
+  {
+    SgStatement* decl = isSgStatement(*i);
+    if (processFortranComment(decl))
+    {
+      targets.push_back (decl);
+      ++count;
+    }
+  }
+  return count;
+}
+
+/*
+ *  \brief Check whether the specified comment is an outlining
+ *  directive for Fortran: one of the following three cases:
+ *    !$rose_outline
+ *    c$rose_outline
+ *    *$rose_outline
+ *  This routine checks whether the specified source comment an outlining
+ *  directive, and if so, returns the statement that should be
+ *  outlined. Returns NULL if the comment is not an outlining directive
+ *  or no such statement exists.
+ *  Liao, 12/19/2008
+ */
+SgStatement *
+ICE::AnnotParser::processFortranComment(SgLocatedNode* node)
+{
+  SgStatement* target = NULL;
+  ROSE_ASSERT(node);
+  AttachedPreprocessingInfoType *comments =
+    node->getAttachedPreprocessingInfo ();
+  if (comments==NULL)
+    return 0;
+  AttachedPreprocessingInfoType::iterator i;
+  std::vector< PreprocessingInfo* > removeList;
+  for (i = comments->begin (); i != comments->end (); i++)
+  {
+    if ((*i)->getTypeOfDirective() == PreprocessingInfo::FortranStyleComment)
+    {
+      string commentString = (*i)->getString();
+      boost::algorithm::trim(commentString);
+      if (   (commentString == "!$"+PRAGMA_OUTLINE)
+          || (commentString == "c$"+PRAGMA_OUTLINE)
+          || (commentString == "*$"+PRAGMA_OUTLINE))
+      {
+        target = isSgStatement(node);
+        if (target==NULL)
+        {
+          cerr<<"Unhandled case when a Fortran statement is attached to a non-statement node!!"<<endl;
+          ROSE_ASSERT(false);
+        }
+        removeList.push_back(*i);
+      }
+    } // end if Fortran comment
+  } // end for-loop
+
+  // remove those special comments
+  for (std::vector<PreprocessingInfo* >::iterator j = removeList.begin();
+       j!=removeList.end();j++)
+  {
+    comments->erase(find(comments->begin(), comments->end(),*j));
+
+ // DQ (2/27/2009): Don't mix free with C++ code (malloc/free for C and new/delete for C++)
+ // free memory also
+ // free(*j);
+    delete(*j);
+  }
+
+  return target; // const_cast<SgStatement *> (target);
+}
+
+/*
+ *  \brief Check whether the specified pragma is an outlining
+ *  directive.
+ *
+ *  This routine checks whether the specified pragma is an outlining
+ *  directive, and if so, returns the statement that should be
+ *  outlined. Returns NULL if the pragma is not an outlining directive
+ *  or no such statement exists.
+ */
+SgStatement *
+ICE::AnnotParser::processPragma (SgPragmaDeclaration* decl) 
+{
+  if (!decl || !decl->get_pragma ())
+    return 0;
+
+  string pragmaString = decl->get_pragma ()->get_pragma ();
+  if (pragmaString != PRAGMA_OUTLINE) // Not an outlining pragma.
+    return 0;
+
+  // Get statement to outline
+  return const_cast<SgStatement *> (SageInterface::getNextStatement(decl));
+  //return const_cast<SgStatement *> (ASTtools::findNextStatement (decl));
+}
+
