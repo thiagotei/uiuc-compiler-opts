@@ -31,8 +31,8 @@ namespace ICE
 
  		void commandLineProcessing(std::vector<std::string> &argvList); 
  		size_t tilingAll(SgProject * project);
+		Result tiling(SgPragmaDeclaration* prag);
 		Result tiling(SgStatement * s);
-		int main(int argc, char *argv[]);
 	}
 }
 #endif

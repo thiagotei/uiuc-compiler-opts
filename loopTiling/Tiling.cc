@@ -11,22 +11,38 @@ int main(int argc, char ** argv)
 
 	cout << "[ICE/TilingUIUC]..." << endl;
 	size_t count = ICE::TilingUIUC::tilingAll(proj);
+
+	proj->unparse();
 	cout << "[ICE/TilingUIUC] end" << endl;
 
+	
+	
 	return 0;
+}
+
+ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgPragmaDeclaration* prag) 
+{
+//	SageInterface::dumpInfo(s);
+	SgStatement* s = AnnotParser::processPragma (prag);
+	if(!s) return Result(false);	
+	
+	return tiling(s);
 }
 
 ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgStatement* s) 
 {
 	bool r;
-	if (SgFortranDo * do_loop = isSgFortranDo(s)) {
+//	SageInterface::dumpInfo(s);
+
+	if (SgForStatement * for_loop = isSgForStatement(s)) {
 		cout << "[ICE/TilingUIUC/tiling] For loop" << endl;
+		SageInterface::loopTiling(for_loop, 1, 9);		
 		r = true;
-	} else if (SgForStatement * for_loop = isSgForStatement(s)) {
+	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
 		cout << "[ICE/TilingUIUC/tiling] Do loop" << endl;
 		r = true;
 	} else {
-		cerr << "[ICE/TilingUIUC/tiling] ERROR! SgStatement not an Do or For loop!" << endl;	
+		cerr << "[ICE/TilingUIUC/tiling] ERROR! SgStatement not an Do loop!" << endl;	
 		r = false;
 	}
 	

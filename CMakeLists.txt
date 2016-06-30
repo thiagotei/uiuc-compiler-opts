@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 2.8 FATAL_ERROR)
 project(ice-rose)
 
+if(NOT BOOST_ROOT)
+	message(SEND_ERROR "ERROR! -DBOOST_ROOT=<...> must be defined!")
+endif()
+
+set(Boost_NO_SYSTEM_PATHS ON)
+
 find_package(Boost 1.54.0 COMPONENTS system REQUIRED)
 #find_package(Boost 1.54.0 REQUIRED)
 
@@ -11,16 +17,17 @@ if(Boost_FOUND)
 	message(STATUS "** Boost Library ${Boost_LIBRARY_DIRS}")
 	message(STATUS "** Boost Libraries ${Boost_LIBRARIES}")
 	include_directories(${Boost_INCLUDE_DIRS})
-#	set(Boost_USE_STATIC_LIBS        OFF)
-#	set(Boost_USE_MULTITHREADED      ON)
-#	set(Boost_USE_STATIC_RUNTIME     OFF)
-#	set(BOOST_ALL_DYN_LINK           ON)   # force dynamic linking for all libraries
+	set(Boost_USE_STATIC_LIBS        OFF)
+	set(Boost_USE_MULTITHREADED      ON)
+	set(Boost_USE_STATIC_RUNTIME     OFF)
+	set(BOOST_ALL_DYN_LINK           ON)   # force dynamic linking for all libraries
+	#add_definitions(-DBOOST_ALL_NO_LIB)  # tell the compiler to undefine this boost macro
 endif()
 
 set(ROSE_PATH "" CACHE PATH "Path to Rose installation")
 
 if(NOT ROSE_PATH)
-	message(SEND_ERROR "ERROR! -DROSE_PATH=<...> should be defined!")
+	message(SEND_ERROR "ERROR! -DROSE_PATH=<...> must be defined!")
 endif()
 
 if(EXISTS ROSE_PATH/include/rose )
