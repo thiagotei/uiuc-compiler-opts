@@ -12,6 +12,7 @@ int main(int argc, char ** argv)
 	cout << "[ICE/TilingUIUC]..." << endl;
 	size_t count = ICE::TilingUIUC::tilingAll(proj);
 
+	//TODO specify the output name.
 	proj->unparse();
 	cout << "[ICE/TilingUIUC] end" << endl;
 
@@ -19,6 +20,9 @@ int main(int argc, char ** argv)
 	
 	return 0;
 }
+
+
+
 
 ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgPragmaDeclaration* prag) 
 {
@@ -78,6 +82,154 @@ size_t ICE::TilingUIUC::tilingAll(SgProject * project)
 
 	return num_tiled;
 }
+
+//! Tile the n-level (starting from 1) of a perfectly nested loop nest using tiling size s
+/* Translation
+ Before:
+  for (i = 0; i < 100; i++)
+    for (j = 0; j < 100; j++)
+      for (k = 0; k < 100; k++)
+        c[i][j]= c[i][j]+a[i][k]*b[k][j];
+
+  After tiling i loop nest's level 3 (k-loop) with size 5, it becomes
+
+// added a new controlling loop at the outer most level
+  int _lt_var_k;
+  for (_lt_var_k = 0; _lt_var_k <= 99; _lt_var_k += 1 * 5) {
+    for (i = 0; i < 100; i++)
+      for (j = 0; j < 100; j++)
+        // rewritten loop header , normalized also
+        for (k = _lt_var_k; k <= (99 < (_lt_var_k + 5 - 1))?99 : (_lt_var_k + 5 - 1); k += 1) {
+          c[i][j] = c[i][j] + a[i][k] * b[k][j];
+        }
+  }
+// finally run constant folding
+
+ */
+bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size_t tileSize)
+{
+  ROSE_ASSERT(loopNest != NULL);
+  ROSE_ASSERT(targetLevel >0);
+ // ROSE_ASSERT(tileSize>0);// 1 is allowed
+ // skip tiling if tiling size is 0 (no tiling), we allow 0 to get a reference value for the original code being tuned
+ // 1 (no need to tile)
+  if (tileSize<=1)
+    return true;
+  // Locate the target loop at level n
+  std::vector<SgFortranDo *> loops= SageInterface::querySubTree<SgFortranDo>(loopNest,V_SgFortranDo);
+  ROSE_ASSERT(loops.size()>=targetLevel);
+  SgFortranDo* target_loop = loops[targetLevel -1]; // adjust to numbering starting from 0
+
+  // normalize the target loop first
+  if (!SageInterface::doLoopNormalization(target_loop));
+  {// the return value is not reliable
+//    cerr<<"Error in SageInterface::loopTiling(): target loop cannot be normalized."<<endl;
+//    dumpInfo(target_loop);
+//    return false;
+  }
+   // grab the target loop's essential header information
+   SgInitializedName* ivar = NULL;
+   SgExpression* lb = NULL;
+   SgExpression* ub = NULL;
+   SgExpression* step = NULL;
+   if (!SageInterface::isCanonicalDoLoop(target_loop, &ivar, &lb, &ub, &step, NULL, NULL, NULL))
+   {
+     cerr<<"Error in SageInterface::loopTiling(): target loop is not canonical."<<endl;
+     SageInterface::dumpInfo(target_loop);
+     return false;
+   }
+   ROSE_ASSERT(ivar&& lb && ub && step);
+
+  // Add a controlling loop around the top loop nest
+  // Ensure the parent can hold more than one children
+  SgLocatedNode* parent = NULL; //SageInterface::ensureBasicBlockAsParent(loopNest)
+  if (SageInterface::isBodyStatement(loopNest)) // if it is a single body statement (Already a for statement, not a basic block)
+   parent = SageInterface::makeSingleStatementBodyToBlock (loopNest);
+  else
+    parent = isSgLocatedNode(loopNest ->get_parent());
+
+  ROSE_ASSERT(parent!= NULL);
+     // Now we can prepend a controlling loop index variable: __lt_var_originalIndex
+  string ivar2_name = "_lt_var_"+ivar->get_name().getString();
+  SgScopeStatement* scope = loopNest->get_scope();
+  SgVariableDeclaration* loop_index_decl = SageBuilder::buildVariableDeclaration
+  (ivar2_name, SageBuilder::buildIntType(),NULL, scope);
+  SageInterface::insertStatementBefore(loopNest, loop_index_decl);
+   // init statement of the loop header, copy the lower bound
+   SgStatement* init_stmt = SageBuilder::buildAssignStatement(SageBuilder::buildVarRefExp(ivar2_name,scope), SageInterface::copyExpression(lb));
+   //two cases <= or >= for a normalized loop
+   /*SgExprStatement* cond_stmt = NULL;
+   SgExpression* orig_test = target_loop->get_test_expr();
+   if (isSgBinaryOp(orig_test))
+   {
+     if (isSgLessOrEqualOp(orig_test))
+       cond_stmt = SageBuilder::buildExprStatement(SageBuilder::buildLessOrEqualOp(SageBuilder::buildVarRefExp(ivar2_name,scope),SageInterface::copyExpression(ub)));
+     else if (isSgGreaterOrEqualOp(orig_test))
+     {
+       cond_stmt = SageBuilder::buildExprStatement(SageBuilder::buildGreaterOrEqualOp(SageBuilder::buildVarRefExp(ivar2_name,scope),SageInterface::copyExpression(ub)));
+       }
+     else
+     {
+       cerr<<"Error: illegal condition operator for a canonical loop"<<endl;
+       SageInterface::dumpInfo(orig_test);
+       ROSE_ASSERT(false);
+     }
+   }
+   else
+   {
+     cerr<<"Error: illegal condition expression for a canonical loop"<<endl;
+     SageInterface::dumpInfo(orig_test);
+     ROSE_ASSERT(false);
+   }
+   ROSE_ASSERT(cond_stmt != NULL);
+*/
+   // build loop incremental  I
+   // expression var+=up*tilesize or var-=upper * tilesize
+   SgExpression* incr_exp = NULL;
+   SgExpression* orig_incr_exp = target_loop->get_increment();
+   if( isSgPlusAssignOp(orig_incr_exp))
+   {
+     incr_exp = SageBuilder::buildPlusAssignOp(SageBuilder::buildVarRefExp(ivar2_name,scope), SageBuilder::buildMultiplyOp(SageInterface::copyExpression(step), SageBuilder::buildIntVal(tileSize)));
+   }
+    else if (isSgMinusAssignOp(orig_incr_exp))
+    {
+      incr_exp = SageBuilder::buildMinusAssignOp(SageBuilder::buildVarRefExp(ivar2_name,scope), SageBuilder::buildMultiplyOp(SageInterface::copyExpression(step),SageBuilder::buildIntVal(tileSize)));
+    }
+    else
+    {
+      cerr<<"Error: illegal increment expression for a canonical loop"<<endl;
+      SageInterface::dumpInfo(orig_incr_exp);
+      ROSE_ASSERT(false);
+    }
+    SgFortranDo* control_loop = SageBuilder::buildForStatement(init_stmt, cond_stmt,incr_exp, SageBuilder::buildBasicBlock());
+  SageInterface::insertStatementBefore(loopNest, control_loop);
+  // move loopNest into the control loop
+  SageInterface::removeStatement(loopNest);
+  SageInterface::appendStatement(loopNest,isSgBasicBlock(control_loop->get_body()));
+
+  // rewrite the lower (i=lb), upper bounds (i<=/>= ub) of the target loop
+  SgAssignOp* assign_op  = isSgAssignOp(lb->get_parent());
+  ROSE_ASSERT(assign_op);
+  assign_op->set_rhs_operand(SageBuilder::buildVarRefExp(ivar2_name,scope));
+    // ub< var_i+tileSize-1? ub:var_i+tileSize-1
+  SgBinaryOp* bin_op = isSgBinaryOp(ub->get_parent());
+  ROSE_ASSERT(bin_op);
+  SgExpression* ub2 = SageBuilder::buildSubtractOp(SageBuilder::buildAddOp(SageBuilder::buildVarRefExp(ivar2_name,scope),SageBuilder:: buildIntVal(tileSize)),SageBuilder:: buildIntVal(1));
+  SgExpression* test_exp = SageBuilder::buildLessThanOp(SageInterface::copyExpression(ub),ub2);
+  test_exp->set_need_paren(true);
+  ub->set_need_paren(true);
+  ub2->set_need_paren(true);
+  SgConditionalExp * triple_exp = SageBuilder::buildConditionalExp(test_exp, SageInterface::copyExpression(ub), SageInterface::copyExpression(ub2));
+  bin_op->set_rhs_operand(triple_exp);
+  // constant folding
+  // folding entire loop may decrease the accuracy of floating point calculation
+  // we fold loop control expressions only
+  //constantFolding(control_loop->get_scope());
+  SageInterface::constantFolding(control_loop->get_bound());
+  SageInterface::constantFolding(control_loop->get_increment());
+  return true;
+}
+
 
 void ICE::TilingUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
 
