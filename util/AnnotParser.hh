@@ -5,6 +5,7 @@
 #include <sage3basic.h>
 #include <Cxx_Grammar.h> 
 #include <boost/algorithm/string/trim.hpp>
+#include <boost/tokenizer.hpp>
 
 using namespace std;
 
@@ -30,8 +31,15 @@ namespace ICE
 
 		/*Process C/C++ pragmas*/
 		static size_t collectPragmas (SgProject* proj, PragmaList_t& pragmas) ;
+		static size_t collectPragmas (SgProject* proj, PragmaList_t& pragmas, const std::string& PRAGMA_NAME) ;
 		static SgStatement * processPragma (SgPragmaDeclaration* decl) ;
+		static SgStatement * processPragma (SgPragmaDeclaration* decl, const std::string& PRAGMA_NAME);
+		static SgStatement * processPragmaInfo (SgPragmaDeclaration* decl, const std::string& PRAGMA_NAME, std::vector<int>& pragmainfo);
+
+		typedef boost::tokenizer<boost::char_separator<char> > tokenizer;
+		template<typename T> static T stringToNumber(const string &text);
+	 	//static int stringToNumber(const string &text);
 	};
 }
-
+//template int ICE::AnnotParser::stringToNumber<int>(const string &);
 #endif

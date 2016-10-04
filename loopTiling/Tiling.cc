@@ -27,7 +27,8 @@ int main(int argc, char ** argv)
 ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgPragmaDeclaration* prag) 
 {
 //	SageInterface::dumpInfo(s);
-	SgStatement* s = AnnotParser::processPragma (prag);
+	vector<int> pragmainfo;
+	SgStatement* s = AnnotParser::processPragmaInfo (prag, PRAGMA_NAME, pragmainfo);
 	if(!s) return Result(false);	
 	
 	return tiling(s);
@@ -70,7 +71,7 @@ size_t ICE::TilingUIUC::tilingAll(SgProject * project)
 	} else // Search for pragmas for C/C++
 	{ 
 		PragmaList_t pragmas;
-		if(AnnotParser::collectPragmas(project, pragmas))
+		if(AnnotParser::collectPragmas(project, pragmas, PRAGMA_NAME))
 		{
 			for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i)
 				if(tiling(*i).isValid())
@@ -156,7 +157,8 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
   (ivar2_name, SageBuilder::buildIntType(),NULL, scope);
   SageInterface::insertStatementBefore(loopNest, loop_index_decl);
    // init statement of the loop header, copy the lower bound
-   SgStatement* init_stmt = SageBuilder::buildAssignStatement(SageBuilder::buildVarRefExp(ivar2_name,scope), SageInterface::copyExpression(lb));
+   //SgStatement* init_stmt = SageBuilder::buildAssignStatement(SageBuilder::buildVarRefExp(ivar2_name,scope), SageInterface::copyExpression(lb));
+   SgExpression* initialization =  SageBuilder::buildAssignOp(SageBuilder::buildVarRefExp(ivar2_name,scope), SageInterface::copyExpression(lb));
    //two cases <= or >= for a normalized loop
    /*SgExprStatement* cond_stmt = NULL;
    SgExpression* orig_test = target_loop->get_test_expr();
@@ -183,6 +185,8 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
    }
    ROSE_ASSERT(cond_stmt != NULL);
 */
+   SgExpression* bound = SageInterface::copyExpression(ub);  
+
    // build loop incremental  I
    // expression var+=up*tilesize or var-=upper * tilesize
    SgExpression* incr_exp = NULL;
@@ -201,7 +205,9 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
       SageInterface::dumpInfo(orig_incr_exp);
       ROSE_ASSERT(false);
     }
-    SgFortranDo* control_loop = SageBuilder::buildForStatement(init_stmt, cond_stmt,incr_exp, SageBuilder::buildBasicBlock());
+
+//    SgFortranDo* control_loop = SageBuilder::buildForStatement(init_stmt, cond_stmt,incr_exp, SageBuilder::buildBasicBlock());
+    SgFortranDo* control_loop = buildFortranDo(initialization, bound,incr_exp, SageBuilder::buildBasicBlock());
   SageInterface::insertStatementBefore(loopNest, control_loop);
   // move loopNest into the control loop
   SageInterface::removeStatement(loopNest);
@@ -230,6 +236,33 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
   return true;
 }
 
+SgFortranDo* ICE::TilingUIUC::buildFortranDo(
+	SgExpression* initialization, 
+	SgExpression* bound, 
+	SgExpression* increment, 
+	SgBasicBlock* loop_body)
+{
+     //SgForStatement * result = new SgForStatement(test,increment, loop_body);
+     SgFortranDo* result = new SgFortranDo(initialization, bound, increment, loop_body);
+     ROSE_ASSERT(result);
+
+  // DQ (11/28/2010): Added specification of case insensitivity for Fortran.
+     if (SageBuilder::symbol_table_case_insensitive_semantics == true)
+          result->setCaseInsensitive(true);
+
+     SageInterface::setOneSourcePositionForTransformation(result);
+
+     if (initialization)
+          initialization->set_parent(result);
+     if (bound)
+	  bound->set_parent(result);
+     if (loop_body)
+          loop_body->set_parent(result);
+     if (increment)
+          increment->set_parent(result);
+
+     return result;
+}
 
 void ICE::TilingUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
 

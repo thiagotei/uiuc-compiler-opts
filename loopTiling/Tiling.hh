@@ -17,6 +17,7 @@ namespace ICE
 	{
 
 		bool enable_debug = false;
+		static const std::string PRAGMA_NAME("uiuc_tiling");
 		
 		class Result {
 			private:
@@ -33,6 +34,9 @@ namespace ICE
  		size_t tilingAll(SgProject * project);
 		Result tiling(SgPragmaDeclaration* prag);
 		Result tiling(SgStatement * s);
+		bool loopTiling(SgFortranDo* loopNest, size_t targetLevel, size_t tileSize);
+		SgFortranDo* buildFortranDo(SgExpression* initialization, SgExpression* bound, SgExpression* increment, SgBasicBlock* loop_body);
+
 	}
 }
 #endif

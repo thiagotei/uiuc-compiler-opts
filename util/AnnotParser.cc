@@ -61,6 +61,26 @@ ICE::AnnotParser::collectPragmas (SgProject* proj, PragmaList_t& pragmas)
   return count;
 }
 
+size_t
+ICE::AnnotParser::collectPragmas (SgProject* proj, PragmaList_t& pragmas, const std::string& PRAGMA_NAME) 
+{
+  typedef Rose_STL_Container<SgNode *> NodeList_t;
+  NodeList_t raw_list = NodeQuery::querySubTree (proj, V_SgPragmaDeclaration);
+  size_t count = 0;
+  for (NodeList_t::reverse_iterator i = raw_list.rbegin ();
+       i != raw_list.rend (); ++i)
+    {
+      SgPragmaDeclaration* decl = isSgPragmaDeclaration (*i);
+      if (processPragma (decl, PRAGMA_NAME))
+        {
+          pragmas.push_back (decl);
+          ++count;
+        }
+    }
+  return count;
+}
+
+
 
 size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& targets) 
 {
@@ -161,5 +181,64 @@ ICE::AnnotParser::processPragma (SgPragmaDeclaration* decl)
   // Get statement to outline
   return const_cast<SgStatement *> (SageInterface::getNextStatement(decl));
   //return const_cast<SgStatement *> (ASTtools::findNextStatement (decl));
+}
+
+
+SgStatement *
+ICE::AnnotParser::processPragma (SgPragmaDeclaration* decl, const std::string& PRAGMA_NAME) 
+{
+  if (!decl || !decl->get_pragma ())
+    return 0;
+
+  string pragmaString = decl->get_pragma ()->get_pragma ();
+  boost::char_separator<char> sep(" ");
+  tokenizer tok(pragmaString, sep);
+/*
+  for(tokenizer::iterator it = tok.begin(); it != tok.end(); ++it ) {
+	cout << *it << endl;
+  }
+ */
+  if (*(tok.begin()) != PRAGMA_NAME) // Not an outlining pragma.
+    return 0;
+
+  //cout << "[processPragma] pragmaString FOUND!" << pragmaString << endl;
+
+  // Get statement to outline
+  return const_cast<SgStatement *> (SageInterface::getNextStatement(decl));
+  //return const_cast<SgStatement *> (ASTtools::findNextStatement (decl));
+}
+
+SgStatement *
+ICE::AnnotParser::processPragmaInfo (SgPragmaDeclaration* decl, const std::string& PRAGMA_NAME, std::vector<int>& pragmainfo) 
+{
+  if (!decl || !decl->get_pragma ())
+    return 0;
+
+  string pragmaString = decl->get_pragma ()->get_pragma ();
+  boost::char_separator<char> sep(" ");
+  tokenizer tok(pragmaString, sep);
+
+  if (*(tok.begin()) != PRAGMA_NAME) // Not an outlining pragma.
+    return 0;
+
+  //cout << "[processPragmaInfo] pragmaString FOUND! " << pragmaString << endl;
+
+  for(tokenizer::iterator it = ++tok.begin(); it != tok.end(); ++it) {
+	//cout << *it << " blah" << endl;
+	pragmainfo.push_back(stringToNumber<int>(*it));
+  }
+
+  // Get statement to outline
+  return const_cast<SgStatement *> (SageInterface::getNextStatement(decl));
+  //return const_cast<SgStatement *> (ASTtools::findNextStatement (decl));
+}
+
+
+template <typename T>
+T  ICE::AnnotParser::stringToNumber ( const string &Text )
+{
+	istringstream ss(Text);
+	T result;
+	return ss >> result ? result : 0;
 }
 
