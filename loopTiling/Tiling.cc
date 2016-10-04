@@ -30,8 +30,22 @@ ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgPragmaDeclaration* prag)
 	vector<int> pragmainfo;
 	SgStatement* s = AnnotParser::processPragmaInfo (prag, PRAGMA_NAME, pragmainfo);
 	if(!s) return Result(false);	
+
+	// Expects two infos to do the tiling.
+	if(pragmainfo.size() != 2) {
+     		cerr<<"Error in loopTiling, not proper info on the pragma."<<endl;
+		return Result(false);
+	}
+
+	if(enable_debug) {
+		cout << "pragma info: ";
+		for(vector<int>::iterator it = pragmainfo.begin(); it != pragmainfo.end(); ++it){
+			cout << *it << " ";
+		}	
+		cout << endl;
+	}
 	
-	return tiling(s);
+	return tiling(s, pragmainfo[0], pragmainfo[1]);
 }
 
 ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgStatement* s) 
@@ -47,7 +61,27 @@ ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgStatement* s)
 		cout << "[ICE/TilingUIUC/tiling] Do loop" << endl;
 		r = true;
 	} else {
-		cerr << "[ICE/TilingUIUC/tiling] ERROR! SgStatement not an Do loop!" << endl;	
+		cerr << "[ICE/TilingUIUC/tiling] ERROR! SgStatement not a For neither a Do loop!" << endl;	
+		r = false;
+	}
+	
+	return Result(r);
+}
+
+ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgStatement* s, size_t targetLevel, size_t tileSize) 
+{
+	bool r;
+//	SageInterface::dumpInfo(s);
+
+	if (SgForStatement * for_loop = isSgForStatement(s)) {
+		cout << "[ICE/TilingUIUC/tiling2] For loop" << endl;
+		SageInterface::loopTiling(for_loop, targetLevel, tileSize);		
+		r = true;
+	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
+		cout << "[ICE/TilingUIUC/tiling2] Do loop" << endl;
+		r = true;
+	} else {
+		cerr << "[ICE/TilingUIUC/tiling2] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
 	

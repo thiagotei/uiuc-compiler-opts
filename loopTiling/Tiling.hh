@@ -34,6 +34,7 @@ namespace ICE
  		size_t tilingAll(SgProject * project);
 		Result tiling(SgPragmaDeclaration* prag);
 		Result tiling(SgStatement * s);
+		Result tiling(SgStatement * s, size_t targetLevel, size_t tileSize);
 		bool loopTiling(SgFortranDo* loopNest, size_t targetLevel, size_t tileSize);
 		SgFortranDo* buildFortranDo(SgExpression* initialization, SgExpression* bound, SgExpression* increment, SgBasicBlock* loop_body);
 
