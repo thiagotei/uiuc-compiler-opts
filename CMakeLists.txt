@@ -55,6 +55,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 #add_subdirectory(outline)
 add_subdirectory(loopTiling)
+add_subdirectory(loopUnrolling)
 add_subdirectory(util)
 
 

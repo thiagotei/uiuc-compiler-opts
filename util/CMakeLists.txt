@@ -3,6 +3,8 @@ set(
 util_src
 AnnotParser.cc
 AnnotParser.hh
+Result.cc
+Result.hh
 )
 
 include_directories(${ROSE_INC_PATH} ${Boost_INCLUDE_DIR})

@@ -24,7 +24,7 @@ int main(int argc, char ** argv)
 
 
 
-ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgPragmaDeclaration* prag) 
+ICE::Result ICE::TilingUIUC::tiling(SgPragmaDeclaration* prag) 
 {
 //	SageInterface::dumpInfo(s);
 	vector<int> pragmainfo;
@@ -48,7 +48,7 @@ ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgPragmaDeclaration* prag)
 	return tiling(s, pragmainfo[0], pragmainfo[1]);
 }
 
-ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgStatement* s) 
+ICE::Result ICE::TilingUIUC::tiling(SgStatement* s) 
 {
 	bool r;
 //	SageInterface::dumpInfo(s);
@@ -68,7 +68,7 @@ ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgStatement* s)
 	return Result(r);
 }
 
-ICE::TilingUIUC::Result ICE::TilingUIUC::tiling(SgStatement* s, size_t targetLevel, size_t tileSize) 
+ICE::Result ICE::TilingUIUC::tiling(SgStatement* s, size_t targetLevel, size_t tileSize) 
 {
 	bool r;
 //	SageInterface::dumpInfo(s);
@@ -302,7 +302,7 @@ void ICE::TilingUIUC::commandLineProcessing(std::vector<std::string> &argvList) 
 
   if (CommandlineProcessing::isOption (argvList,"-rose:tiling:","enable_debug",true))
   {
-    cout<<"Enabling debugging mode for outlined functions..."<<endl;
+    cout<<"Enabling debugging mode for loopTiling functions..."<<endl;
     enable_debug= true;
   }
 
@@ -316,8 +316,6 @@ void ICE::TilingUIUC::commandLineProcessing(std::vector<std::string> &argvList) 
     cout<<"Tile size is " << tile_size << endl;	
   }
 */
-  if (enable_debug) cout<<"Enabling new source file for outlined functions..."<<endl;
-
   // keep --help option after processing, let other modules respond also
   if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
       (CommandlineProcessing::isOption (argvList,"-help","",false)))
@@ -331,21 +329,4 @@ void ICE::TilingUIUC::commandLineProcessing(std::vector<std::string> &argvList) 
     cout <<"---------------------------------------------------------------"<<endl;
   }
 }
-
-ICE::TilingUIUC::Result::Result(bool v) : valid_(v) 
-{}
-
-ICE::TilingUIUC::Result::Result(const Result& r) 
-{
-	valid_ = r.valid_;
-}
-
-ICE::TilingUIUC::Result::~Result() 
-{}
-
-bool ICE::TilingUIUC::Result::isValid() const 
-{
-	return valid_;
-}
-
 

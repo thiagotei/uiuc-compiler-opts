@@ -1,6 +1,6 @@
 
-#ifndef UTIL_UIUC
-#define UTIL_UIUC
+#ifndef AnnotParser_UIUC
+#define AnnotParser_UIUC
 
 #include <sage3basic.h>
 #include <Cxx_Grammar.h> 
