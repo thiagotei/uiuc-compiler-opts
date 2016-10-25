@@ -54,7 +54,7 @@ ICE::Result ICE::UnrollUIUC::unroll(SgPragmaDeclaration* prag)
 	if(!s) return Result(false);	
 
 	// Expects two infos to do the tiling.
-	if(pragmainfo.size() != 1) {
+	if(pragmainfo.size() != 2) {
      		cerr<<"Error in loopUnrolling, not proper info on the pragma."<<endl;
 		return Result(false);
 	}
@@ -67,25 +67,25 @@ ICE::Result ICE::UnrollUIUC::unroll(SgPragmaDeclaration* prag)
 		cout << endl;
 	}
 	
-	return unroll(s, pragmainfo[0]);
+	return unroll(s, pragmainfo[0], pragmainfo[1]);
 }
 
 
 ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s) 
 {
-	unroll(s, 10);
+	unroll(s, 10, 1);
 }
 
 
-ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s, size_t unrolling_factor) 
+ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s, size_t unrolling_factor, size_t target_level) 
 {
 	bool r;
 //	SageInterface::dumpInfo(s);
 
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
 		cout << "[ICE/UnrollUIUC/tiling2] For loop" << endl;
-		SageInterface::loopUnrolling(for_loop, unrolling_factor);		
-		r = true;
+		//SageInterface::loopUnrolling(for_loop, unrolling_factor);		
+		r = loopUnrolling(for_loop, unrolling_factor, target_level);		
 	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
 		cout << "[ICE/UnrollUIUC/tiling2] Do loop" << endl;
 		r = true;
@@ -95,6 +95,25 @@ ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s, size_t unrolling_factor)
 	}
 	
 	return Result(r);
+}
+
+bool ICE::UnrollUIUC::loopUnrolling(SgForStatement* loop_nest, size_t unrolling_factor, size_t target_level) 
+{
+
+  ROSE_ASSERT(loop_nest != NULL);
+  ROSE_ASSERT(target_level >0);
+
+  if (unrolling_factor<=1)
+    return true;
+
+  // Locate the target loop at level n
+  std::vector<SgForStatement* > loops= SageInterface::querySubTree<SgForStatement>(loop_nest,V_SgForStatement);
+  ROSE_ASSERT(loops.size()>=target_level);
+  SgForStatement* target_loop = loops[target_level -1]; // adjust to numbering starting from 0
+
+  SageInterface::loopUnrolling(target_loop, unrolling_factor);
+
+  return true;
 }
 
 void ICE::UnrollUIUC::commandLineProcessing(std::vector<std::string> &argvList) {

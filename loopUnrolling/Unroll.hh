@@ -23,8 +23,13 @@ namespace ICE
  		void commandLineProcessing(std::vector<std::string> &argvList); 
 		Result unroll(SgPragmaDeclaration* prag);
 		Result unroll(SgStatement * s);
-		Result unroll(SgStatement * s, size_t unrolling_factor);
+		Result unroll(SgStatement * s, 
+                              size_t unrolling_factor,
+                              size_t target_level);
 		size_t unrollAll(SgProject * project);
+		bool loopUnrolling(SgForStatement *s, 
+        			   size_t unrolling_factor, 
+				   size_t target_level);
 
 		//bool loopUnrolling(SgForStatement * target_loop, size_t unrolling_factor);	
 
