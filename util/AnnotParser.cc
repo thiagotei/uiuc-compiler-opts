@@ -82,7 +82,7 @@ ICE::AnnotParser::collectPragmas (SgProject* proj, PragmaList_t& pragmas, const 
 
 
 
-size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& targets) 
+size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& targets, const std::string& PRAGMA_NAME, std::vector< std::vector<int> > & pragmasinfo) 
 {
   typedef Rose_STL_Container<SgNode *> NodeList_t;
   NodeList_t raw_list = NodeQuery::querySubTree (proj, V_SgStatement);
@@ -90,10 +90,12 @@ size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& ta
   for (NodeList_t::reverse_iterator i = raw_list.rbegin ();
       i != raw_list.rend (); ++i)
   {
+    std::vector<int> pragmainfo;
     SgStatement* decl = isSgStatement(*i);
-    if (processFortranComment(decl))
+    if (processFortranComment(decl, PRAGMA_NAME, pragmainfo))
     {
       targets.push_back (decl);
+      pragmasinfo.push_back(pragmainfo);
       ++count;
     }
   }
@@ -113,7 +115,7 @@ size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& ta
  *  Liao, 12/19/2008
  */
 SgStatement *
-ICE::AnnotParser::processFortranComment(SgLocatedNode* node)
+ICE::AnnotParser::processFortranComment(SgLocatedNode* node, const std::string& PRAGMA_NAME, std::vector<int>& pragmainfo)
 {
   SgStatement* target = NULL;
   ROSE_ASSERT(node);
@@ -128,10 +130,10 @@ ICE::AnnotParser::processFortranComment(SgLocatedNode* node)
     if ((*i)->getTypeOfDirective() == PreprocessingInfo::FortranStyleComment)
     {
       string commentString = (*i)->getString();
-      boost::algorithm::trim(commentString);
-      if (   (commentString == "!$"+PRAGMA_OUTLINE)
-          || (commentString == "c$"+PRAGMA_OUTLINE)
-          || (commentString == "*$"+PRAGMA_OUTLINE))
+/*      boost::algorithm::trim(commentString);
+      if (   (commentString == "!$"+PRAGMA_NAME)
+          || (commentString == "c$"+PRAGMA_NAME)
+          || (commentString == "*$"+PRAGMA_NAME))
       {
         target = isSgStatement(node);
         if (target==NULL)
@@ -141,6 +143,46 @@ ICE::AnnotParser::processFortranComment(SgLocatedNode* node)
         }
         removeList.push_back(*i);
       }
+*/
+      boost::char_separator<char> sep(" ");
+      tokenizer tok(commentString, sep);
+ 
+      bool found_pragma = false;
+      string tok_1 = *(tok.begin());
+      // if there is an space between the comment indicator and name
+      if(  tok_1 == "!$"
+         ||tok_1 == "c$"
+         ||tok_1 == "*$" ) { 
+            
+	   tokenizer::iterator itA = ++tok.begin();
+	   if (*itA == PRAGMA_NAME) {
+   	      for(tokenizer::iterator it = ++itA; it != tok.end(); ++it) {
+	         //cout << *it << " blah" << endl;
+	         pragmainfo.push_back(stringToNumber<int>(*it));
+      	      }
+
+              found_pragma = true;
+           }
+      } else if (  tok_1 == "!$"+PRAGMA_NAME
+                 ||tok_1 == "c$"+PRAGMA_NAME
+                 ||tok_1 == "*$"+PRAGMA_NAME) {
+	   for(tokenizer::iterator it = ++tok.begin(); it != tok.end(); ++it) {
+	        //cout << *it << " blah" << endl;
+	        pragmainfo.push_back(stringToNumber<int>(*it));
+      	    }
+            found_pragma = true;
+      }
+
+      if (found_pragma) {
+         target = isSgStatement(node);
+         if (target==NULL)
+         {
+            cerr<<"Unhandled case when a Fortran statement is attached to a non-statement node!!"<<endl;
+            ROSE_ASSERT(false);
+         }
+         removeList.push_back(*i);
+      }
+
     } // end if Fortran comment
   } // end for-loop
 

@@ -48,25 +48,16 @@ ICE::Result ICE::TilingUIUC::tiling(SgPragmaDeclaration* prag)
 	return tiling(s, pragmainfo[0], pragmainfo[1]);
 }
 
-ICE::Result ICE::TilingUIUC::tiling(SgStatement* s) 
-{
-	bool r;
-//	SageInterface::dumpInfo(s);
+ICE::Result ICE::TilingUIUC::tilingFortran(SgStatement * s, vector<int>& pragmainfo) {
 
-	if (SgForStatement * for_loop = isSgForStatement(s)) {
-		cout << "[ICE/TilingUIUC/tiling] For loop" << endl;
-		SageInterface::loopTiling(for_loop, 1, 9);		
-		r = true;
-	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
-		cout << "[ICE/TilingUIUC/tiling] Do loop" << endl;
-		r = true;
-	} else {
-		cerr << "[ICE/TilingUIUC/tiling] ERROR! SgStatement not a For neither a Do loop!" << endl;	
-		r = false;
+	if(pragmainfo.size() != 2) {
+     		cerr<<"Error in loopTiling, not proper info on the pragma."<<endl;
+		return Result(false);
 	}
-	
-	return Result(r);
+
+	return tiling(s, pragmainfo[0], pragmainfo[1]);
 }
+
 
 ICE::Result ICE::TilingUIUC::tiling(SgStatement* s, size_t targetLevel, size_t tileSize) 
 {
@@ -93,12 +84,19 @@ size_t ICE::TilingUIUC::tilingAll(SgProject * project)
 
 	size_t num_tiled = 0;	
 	TargetList_t targets;
+        std::vector< std::vector<int> > pragmasinfo;
+        //Rose_STL_Container< std::vector<int> > pragmasinfo;
 	if (SageInterface::is_Fortran_language()) 
 	{
-		if (AnnotParser::collectFortranTarget(project, targets))
+		if (AnnotParser::collectFortranTarget(project, targets, PRAGMA_NAME, pragmasinfo))
 		{
-			for(TargetList_t::iterator i = targets.begin(); i != targets.end(); ++i) 
-				if(tiling(*i).isValid())
+			std::vector< std::vector<int> >::iterator j = pragmasinfo.begin();
+			std::vector< std::vector<int> >::iterator j_end = pragmasinfo.end();
+			//Rose_STL_Container< std::vector<int> >::iterator j = pragmasinfo.begin();
+			//Rose_STL_Container< std::vector<int> >::iterator j_end = pragmasinfo.end();
+			for(TargetList_t::iterator i = targets.begin(); 
+                            i != targets.end() && j != j_end; ++i, ++j) 
+				if(tilingFortran(*i, *j).isValid())
 					++num_tiled;
 		}
 

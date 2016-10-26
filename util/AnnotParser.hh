@@ -26,8 +26,8 @@ namespace ICE
 		AnnotParser(const AnnotParser&);
 		
 		/*Process Fortran pragmas*/				
-		static size_t collectFortranTarget (SgProject * proj, TargetList_t & targets) ;	
-		static SgStatement * processFortranComment(SgLocatedNode* node) ;
+		static size_t collectFortranTarget (SgProject * proj, TargetList_t & targets, const std::string& PRAGMA_NAME, std::vector< std::vector<int> > & pragmainfo) ;	
+		static SgStatement * processFortranComment(SgLocatedNode* node, const std::string& PRAGMA_NAME, std::vector<int>& pragmainfo) ;
 
 		/*Process C/C++ pragmas*/
 		static size_t collectPragmas (SgProject* proj, PragmaList_t& pragmas) ;
