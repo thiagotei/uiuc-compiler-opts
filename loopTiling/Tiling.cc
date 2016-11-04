@@ -70,6 +70,7 @@ ICE::Result ICE::TilingUIUC::tiling(SgStatement* s, size_t targetLevel, size_t t
 		r = true;
 	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
 		cout << "[ICE/TilingUIUC/tiling2] Do loop" << endl;
+		loopTiling(do_loop, targetLevel, tileSize);
 		r = true;
 	} else {
 		cerr << "[ICE/TilingUIUC/tiling2] ERROR! SgStatement not a For neither a Do loop!" << endl;	
@@ -190,7 +191,46 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
   SageInterface::insertStatementBefore(loopNest, loop_index_decl);
    // init statement of the loop header, copy the lower bound
    //SgStatement* init_stmt = SageBuilder::buildAssignStatement(SageBuilder::buildVarRefExp(ivar2_name,scope), SageInterface::copyExpression(lb));
-   SgExpression* initialization =  SageBuilder::buildAssignOp(SageBuilder::buildVarRefExp(ivar2_name,scope), SageInterface::copyExpression(lb));
+
+
+// Thiago
+// Creating lower bound and upper bound using a formula for tiling.
+
+  int tile_offset = 0;
+
+// lower bound
+  SgExprListExp * lb_cl_arg_list = SageBuilder::buildExprListExp();
+  SageInterface::appendExpression(lb_cl_arg_list,
+                  SageBuilder::buildDivideOp(
+                    SageBuilder::buildSubtractOp(
+                      SageInterface::copyExpression(lb),
+                      SageBuilder::buildIntVal(tile_offset)), 
+                    SageBuilder::buildIntVal(tileSize))); 
+
+  SgExpression* lb_cl = SageBuilder::buildAddOp(
+                          SageBuilder::buildMultiplyOp(
+                            SageBuilder::buildFunctionCallExp("FLOOR", SgTypeInt::createType(),lb_cl_arg_list, scope ),                            SageBuilder::buildIntVal(tileSize)), 
+                          SageBuilder::buildIntVal(tile_offset)); 
+
+   SgExpression* initialization =  SageBuilder::buildAssignOp(SageBuilder::buildVarRefExp(ivar2_name,scope), lb_cl);
+
+// upper bound
+
+  SgExprListExp * ub_cl_arg_list = SageBuilder::buildExprListExp();
+
+//  ub_cl_arg_list->append_expression(
+  SageInterface::appendExpression(ub_cl_arg_list,
+                    SageBuilder::buildDivideOp(
+                      SageBuilder::buildSubtractOp(
+                        SageInterface::copyExpression(ub),
+                        SageBuilder::buildIntVal(tile_offset)), 
+                      SageBuilder::buildIntVal(tileSize))); 
+  SgExpression* bound = SageBuilder::buildAddOp(
+                          SageBuilder::buildMultiplyOp(
+                            SageBuilder::buildFunctionCallExp("FLOOR", SgTypeInt::createType(),ub_cl_arg_list, scope ),                            SageBuilder::buildIntVal(tileSize)), 
+                          SageBuilder::buildIntVal(tile_offset)); 
+////
+
    //two cases <= or >= for a normalized loop
    /*SgExprStatement* cond_stmt = NULL;
    SgExpression* orig_test = target_loop->get_test_expr();
@@ -217,16 +257,16 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
    }
    ROSE_ASSERT(cond_stmt != NULL);
 */
-   SgExpression* bound = SageInterface::copyExpression(ub);  
 
    // build loop incremental  I
    // expression var+=up*tilesize or var-=upper * tilesize
    SgExpression* incr_exp = NULL;
    SgExpression* orig_incr_exp = target_loop->get_increment();
-   if( isSgPlusAssignOp(orig_incr_exp))
+/*   if( isSgPlusAssignOp(orig_incr_exp))
    {
      incr_exp = SageBuilder::buildPlusAssignOp(SageBuilder::buildVarRefExp(ivar2_name,scope), SageBuilder::buildMultiplyOp(SageInterface::copyExpression(step), SageBuilder::buildIntVal(tileSize)));
    }
+                            SageBuilder::buildFunctionCallExp("FLOOR", SgTypeInt::createType(),lb_cl_arg_list, scope ),                            SageBuilder::buildIntVal(tileSize)), 
     else if (isSgMinusAssignOp(orig_incr_exp))
     {
       incr_exp = SageBuilder::buildMinusAssignOp(SageBuilder::buildVarRefExp(ivar2_name,scope), SageBuilder::buildMultiplyOp(SageInterface::copyExpression(step),SageBuilder::buildIntVal(tileSize)));
@@ -237,6 +277,8 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
       SageInterface::dumpInfo(orig_incr_exp);
       ROSE_ASSERT(false);
     }
+*/
+     incr_exp = SageBuilder::buildIntVal(tileSize);
 
 //    SgFortranDo* control_loop = SageBuilder::buildForStatement(init_stmt, cond_stmt,incr_exp, SageBuilder::buildBasicBlock());
     SgFortranDo* control_loop = buildFortranDo(initialization, bound,incr_exp, SageBuilder::buildBasicBlock());
@@ -248,10 +290,22 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
   // rewrite the lower (i=lb), upper bounds (i<=/>= ub) of the target loop
   SgAssignOp* assign_op  = isSgAssignOp(lb->get_parent());
   ROSE_ASSERT(assign_op);
-  assign_op->set_rhs_operand(SageBuilder::buildVarRefExp(ivar2_name,scope));
+  
+  SgExprListExp* lb_e_list = SageBuilder::buildExprListExp();
+  SageInterface::appendExpression(lb_e_list, SageBuilder::buildVarRefExp(ivar2_name,scope) );
+  SageInterface::appendExpression(lb_e_list, SageInterface::copyExpression(assign_op->get_rhs_operand()) );
+  assign_op->set_rhs_operand(
+                            SageBuilder::buildFunctionCallExp("MAX", SgTypeInt::createType(),lb_e_list , scope )); 
+//           SageBuilder::buildVarRefExp(ivar2_name,scope));
+
     // ub< var_i+tileSize-1? ub:var_i+tileSize-1
-  SgBinaryOp* bin_op = isSgBinaryOp(ub->get_parent());
+/*  SgBinaryOp* bin_op = isSgBinaryOp(ub->get_parent());
+  if(!bin_op) {
+     cerr <<"ub is not a bin_op" << endl;
+     SageInterface::dumpInfo(ub->get_parent()); 
+  }
   ROSE_ASSERT(bin_op);
+
   SgExpression* ub2 = SageBuilder::buildSubtractOp(SageBuilder::buildAddOp(SageBuilder::buildVarRefExp(ivar2_name,scope),SageBuilder:: buildIntVal(tileSize)),SageBuilder:: buildIntVal(1));
   SgExpression* test_exp = SageBuilder::buildLessThanOp(SageInterface::copyExpression(ub),ub2);
   test_exp->set_need_paren(true);
@@ -259,6 +313,29 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
   ub2->set_need_paren(true);
   SgConditionalExp * triple_exp = SageBuilder::buildConditionalExp(test_exp, SageInterface::copyExpression(ub), SageInterface::copyExpression(ub2));
   bin_op->set_rhs_operand(triple_exp);
+*/
+ 
+  
+//  if(SgUnaryOp* uny_op_ub = isSgUnaryOp(ub)) {
+//    uny_op_ub->set_operand_i(SageBuilder::buildAddOp(SageBuilder::buildVarRefExp(ivar2_name, scope), SageBuilder::buildIntVal(tileSize)));
+//  } else {
+//    cerr << "Expecting ub as unary op." << endl;
+//    SageInterface::dumpInfo(ub);
+//    ROSE_ASSERT(false);
+//  }
+
+  SgExprListExp* ub_e_list = SageBuilder::buildExprListExp();
+  SageInterface::appendExpression(ub_e_list, SageInterface::copyExpression(SageInterface::copyExpression(ub)) );
+  SageInterface::appendExpression(ub_e_list,
+               SageBuilder::buildSubtractOp(
+                  SageBuilder::buildAddOp(   
+                    SageBuilder::buildVarRefExp(ivar2_name,scope),
+                    SageBuilder::buildIntVal(tileSize)),
+                  SageBuilder::buildIntVal(1)));
+   target_loop->set_bound(SageBuilder::buildFunctionCallExp("MIN", SgTypeInt::createType(), ub_e_list , scope )); 
+//   target_loop->set_bound(SageBuilder::buildAddOp(SageBuilder::buildVarRefExp(ivar2_name, scope), SageBuilder::buildIntVal(tileSize)));
+    SageInterface::deepDelete(ub);
+
   // constant folding
   // folding entire loop may decrease the accuracy of floating point calculation
   // we fold loop control expressions only
