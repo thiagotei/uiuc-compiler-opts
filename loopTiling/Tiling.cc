@@ -186,12 +186,24 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
      // Now we can prepend a controlling loop index variable: __lt_var_originalIndex
   string ivar2_name = "_lt_var_"+ivar->get_name().getString();
   SgScopeStatement* scope = loopNest->get_scope();
-  SgVariableDeclaration* loop_index_decl = SageBuilder::buildVariableDeclaration
-  (ivar2_name, SageBuilder::buildIntType(),NULL, scope);
-  SageInterface::insertStatementBefore(loopNest, loop_index_decl);
 
+  SgFunctionDefinition* funcDef = SageInterface::getEnclosingFunctionDefinition(loopNest);
+  ROSE_ASSERT(funcDef!=NULL);
+  SgBasicBlock* funcBody = funcDef->get_body();
+  ROSE_ASSERT(funcBody!=NULL);
 
-// Thiago
+  // keep the original variable name if possible
+  SgSymbol * visibleSym = NULL;
+  visibleSym = SageInterface::lookupVariableSymbolInParentScopes(ivar2_name, funcBody);
+  if (visibleSym != NULL) // if there is a name collision, add suffix to the variable name
+  {
+    ivar2_name.append("_nom_");
+    ivar2_name.append(rose::StringUtility::numberToString(SageInterface::gensym_counter++));
+  }
+
+  SgVariableDeclaration* ndecl = SageBuilder::buildVariableDeclaration(ivar2_name,ivar->get_type(), NULL, funcBody);
+  SageInterface::prependStatement(ndecl, funcBody);
+
 // Creating lower bound and upper bound using a formula for tiling.
 
   int tile_offset = 0;
