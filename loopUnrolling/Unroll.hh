@@ -6,10 +6,12 @@
 #include <sage3basic.h>
 #include <Cxx_Grammar.h>
 #include <sageBuilder.h>
+#include <StringUtility.h>
 #include <string>
 #include <vector>
 #include <AnnotParser.hh>
 #include <Result.hh>
+#include <constantFolding.h>
 
 using namespace std;
 
@@ -22,7 +24,8 @@ namespace ICE
 
  		void commandLineProcessing(std::vector<std::string> &argvList); 
 		Result unroll(SgPragmaDeclaration* prag);
-		Result unrollFortran(SgStatement * s, vector<int>& pragmainfo);
+		Result unrollFortran(SgStatement * s, 
+			      	     vector<int>& pragmainfo);
 		Result unroll(SgStatement * s, 
                               size_t unrolling_factor,
                               size_t target_level);
@@ -30,6 +33,11 @@ namespace ICE
 		bool loopUnrolling(SgForStatement *s, 
         			   size_t unrolling_factor, 
 				   size_t target_level);
+		bool loopUnrolling(SgFortranDo* loop_nest, 
+				   size_t unrolling_factor, 
+				   size_t target_level);
+		bool loopUnrolling(SgFortranDo* target_loop, 
+				   size_t unrolling_factor);
 
 		//bool loopUnrolling(SgForStatement * target_loop, size_t unrolling_factor);	
 
