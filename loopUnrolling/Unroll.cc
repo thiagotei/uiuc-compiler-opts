@@ -21,15 +21,19 @@ int main(int argc, char ** argv)
 
 size_t ICE::UnrollUIUC::unrollAll(SgProject * project) 
 {
-	size_t num_tiled = 0;	
+	size_t num_unrolled = 0;	
 	TargetList_t targets;
+	std::vector< std::vector<int> > pragmasinfo;
 	if (SageInterface::is_Fortran_language()) 
 	{
-		if (AnnotParser::collectFortranTarget(project, targets))
+		if (AnnotParser::collectFortranTarget(project, targets, PRAGMA_NAME, pragmasinfo))
 		{
-			for(TargetList_t::iterator i = targets.begin(); i != targets.end(); ++i) 
-				if(unroll(*i).isValid())
-					++num_tiled;
+			std::vector< std::vector<int> >::iterator j = pragmasinfo.begin();
+			std::vector< std::vector<int> >::iterator j_end = pragmasinfo.begin();
+			for(TargetList_t::iterator i = targets.begin(); 
+				i != targets.end() && j != j_end; ++i, ++j) 
+					if(unrollFortran(*i, *j).isValid())
+					++num_unrolled;
 		}
 
 	} else // Search for pragmas for C/C++
@@ -39,11 +43,11 @@ size_t ICE::UnrollUIUC::unrollAll(SgProject * project)
 		{
 			for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i)
 				if(unroll(*i).isValid())
-					++num_tiled;
+					++num_unrolled;
 
 		}
 	}		
-	return num_tiled;
+	return num_unrolled;
 }
 
 ICE::Result ICE::UnrollUIUC::unroll(SgPragmaDeclaration* prag) 
@@ -71,9 +75,13 @@ ICE::Result ICE::UnrollUIUC::unroll(SgPragmaDeclaration* prag)
 }
 
 
-ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s) 
+ICE::Result ICE::UnrollUIUC::unrollFortran(SgStatement* s, vector<int>& pragmainfo) 
 {
-	unroll(s, 10, 1);
+        if(pragmainfo.size() != 2) {
+                cerr<<"Error in loopUnrolling, not proper info on the pragma."<<endl;
+                return Result(false);
+        }
+	unroll(s, pragmainfo[0], pragmainfo[1]);
 }
 
 

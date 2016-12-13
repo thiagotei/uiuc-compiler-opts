@@ -22,7 +22,7 @@ namespace ICE
 
  		void commandLineProcessing(std::vector<std::string> &argvList); 
 		Result unroll(SgPragmaDeclaration* prag);
-		Result unroll(SgStatement * s);
+		Result unrollFortran(SgStatement * s, vector<int>& pragmainfo);
 		Result unroll(SgStatement * s, 
                               size_t unrolling_factor,
                               size_t target_level);

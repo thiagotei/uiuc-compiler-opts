@@ -23,12 +23,16 @@ size_t ICE::InterchangeUIUC::interchangeAll(SgProject * project)
 {
 	size_t num_tiled = 0;	
 	TargetList_t targets;
+	std::vector< std::vector<int> > pragmasinfo;
 	if (SageInterface::is_Fortran_language()) 
 	{
-		if (AnnotParser::collectFortranTarget(project, targets))
+		if (AnnotParser::collectFortranTarget(project, targets, PRAGMA_NAME, pragmasinfo))
 		{
-			for(TargetList_t::iterator i = targets.begin(); i != targets.end(); ++i) 
-				if(interchange(*i).isValid())
+			std::vector< std::vector<int> >::iterator j = pragmasinfo.begin();
+                        std::vector< std::vector<int> >::iterator j_end = pragmasinfo.end();	
+			for(TargetList_t::iterator i = targets.begin();  
+				i != targets.end() && j != j_end; ++i, ++j)
+				if(interchangeFortran(*i, *j).isValid())
 					++num_tiled;
 		}
 
@@ -70,10 +74,14 @@ ICE::Result ICE::InterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 	return interchange(s, pragmainfo[0], pragmainfo[1]);
 }
 
+ICE::Result ICE::InterchangeUIUC::interchangeFortran(SgStatement * s, vector<int>& pragmainfo) {
 
-ICE::Result ICE::InterchangeUIUC::interchange(SgStatement* s) 
-{
-	interchange(s, 3, 1);
+        if(pragmainfo.size() != 2) {
+                cerr<<"Error in loopInterchange, not proper info on the pragma."<<endl;
+                return Result(false);
+        }
+
+        return interchange(s, pragmainfo[0], pragmainfo[1]);
 }
 
 
@@ -88,6 +96,7 @@ ICE::Result ICE::InterchangeUIUC::interchange(SgStatement* s,  size_t depth, siz
 		r = true;
 	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
 		cout << "[ICE/InterchangeUIUC/tiling2] Do loop" << endl;
+		loopInterchange(do_loop, depth, lexicoOrde);
 		r = true;
 	} else {
 		cerr << "[ICE/InterchangeUIUC/tiling2] ERROR! SgStatement not a For neither a Do loop!" << endl;	
@@ -96,6 +105,73 @@ ICE::Result ICE::InterchangeUIUC::interchange(SgStatement* s,  size_t depth, siz
 	
 	return Result(r);
 }
+
+bool ICE::InterchangeUIUC::loopInterchange(SgFortranDo* loop, size_t depth, size_t lexicoOrder) 
+{
+  if (lexicoOrder == 0) // allow 0 to mean no interchange at all
+    return true;
+  // parameter verification
+  ROSE_ASSERT(loop != NULL);
+  //must have at least two levels
+  ROSE_ASSERT (depth >1);
+  ROSE_ASSERT(lexicoOrder<myfactorial(depth));
+  //TODO need to verify the input loop has n perfectly-nested children loops inside
+  // save the loop nest's headers: init, test, and increment  
+  std::vector<SgFortranDo* > loopNest = SageInterface::querySubTree<SgFortranDo>(loop,V_SgFortranDo);
+  ROSE_ASSERT(loopNest.size()>=depth);
+  std::vector<std::vector<SgNode*> > loopHeads;
+  for (std::vector<SgFortranDo* > ::iterator i = loopNest.begin(); i!= loopNest.end(); i++)
+  {
+    SgFortranDo* cur_loop = *i;
+    std::vector<SgNode*> head;
+    head.push_back(cur_loop->get_initialization());
+    head.push_back(cur_loop->get_bound());
+    head.push_back(cur_loop->get_increment());
+    loopHeads.push_back(head);
+  }
+
+  // convert the lexicographical number to a permutation order array permutation[depth]
+  std::vector<size_t> changedOrder = getPermutationOrder (depth, lexicoOrder);
+  // rewrite the loop nest to reflect the permutation
+  // set the header to the new header based on the permutation array
+  for (size_t i=0; i<depth; i++)
+  {
+    // only rewrite if necessary
+    if (i != changedOrder[i])
+    {
+      SgFortranDo* cur_loop = loopNest[i];
+      std::vector<SgNode*> newhead = loopHeads[changedOrder[i]];
+
+      SgExpression* init = isSgExpression(newhead[0]);
+      //ROSE_ASSERT(init != NULL) // could be NULL?
+      ROSE_ASSERT(init != cur_loop->get_initialization());
+      cur_loop->set_initialization(init);
+      if (init)
+      {
+        init->set_parent(cur_loop);
+        SageInterface::setSourcePositionForTransformation(init);
+      }
+
+      SgExpression* bound = isSgExpression(newhead[1]);
+      cur_loop->set_bound(bound);
+      if (bound)
+      {
+        bound->set_parent(cur_loop);
+        SageInterface::setSourcePositionForTransformation(bound);
+      }
+
+      SgExpression* incr = isSgExpression(newhead[2]);
+      cur_loop->set_increment(incr);
+      if (incr)
+      {
+        incr->set_parent(cur_loop);
+        SageInterface::setSourcePositionForTransformation(incr);
+      }
+    }
+  }
+  return true;
+}
+
 
 void ICE::InterchangeUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
 

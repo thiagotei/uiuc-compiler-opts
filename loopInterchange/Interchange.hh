@@ -10,6 +10,7 @@
 #include <vector>
 #include <AnnotParser.hh>
 #include <Result.hh>
+#include <Misc.hh>
 
 using namespace std;
 
@@ -22,12 +23,11 @@ namespace ICE
 
  		void commandLineProcessing(std::vector<std::string> &argvList); 
 		Result interchange(SgPragmaDeclaration* prag);
-		Result interchange(SgStatement * s);
+		//Result interchange(SgStatement * s);
 		Result interchange(SgStatement* s,  size_t depth, size_t lexicoOrde);
+		Result interchangeFortran(SgStatement * s, vector<int>& pragmainfo);
 		size_t interchangeAll(SgProject * project);
-
-		//bool loopUnrolling(SgForStatement * target_loop, size_t unrolling_factor);	
-
+		bool loopInterchange(SgFortranDo* loop, size_t depth, size_t lexicoOrder);
 	}
 }	
 

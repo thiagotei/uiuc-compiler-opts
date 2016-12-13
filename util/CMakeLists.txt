@@ -5,6 +5,8 @@ AnnotParser.cc
 AnnotParser.hh
 Result.cc
 Result.hh
+Misc.cc
+Misc.hh
 )
 
 include_directories(${ROSE_INC_PATH} ${Boost_INCLUDE_DIR})
