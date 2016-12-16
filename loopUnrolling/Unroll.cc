@@ -28,12 +28,15 @@ size_t ICE::UnrollUIUC::unrollAll(SgProject * project)
 	{
 		if (AnnotParser::collectFortranTarget(project, targets, PRAGMA_NAME, pragmasinfo))
 		{
+			if(enable_debug) {
+				cout << "collectFortranTarget " << targets.size() << endl;
+			}
 			std::vector< std::vector<int> >::iterator j = pragmasinfo.begin();
-			std::vector< std::vector<int> >::iterator j_end = pragmasinfo.begin();
+			std::vector< std::vector<int> >::iterator j_end = pragmasinfo.end();
 			for(TargetList_t::iterator i = targets.begin(); 
 				i != targets.end() && j != j_end; ++i, ++j) 
 					if(unrollFortran(*i, *j).isValid())
-					++num_unrolled;
+						++num_unrolled;
 		}
 
 	} else // Search for pragmas for C/C++
@@ -77,11 +80,19 @@ ICE::Result ICE::UnrollUIUC::unroll(SgPragmaDeclaration* prag)
 
 ICE::Result ICE::UnrollUIUC::unrollFortran(SgStatement* s, vector<int>& pragmainfo) 
 {
+	if(enable_debug) {
+		cout << "pragma info: ";
+		for(vector<int>::iterator it = pragmainfo.begin(); it != pragmainfo.end(); ++it){
+			cout << *it << " ";
+		}	
+		cout << endl;
+	}
+
         if(pragmainfo.size() != 2) {
                 cerr<<"Error in loopUnrolling, not proper info on the pragma."<<endl;
                 return Result(false);
         }
-	unroll(s, pragmainfo[0], pragmainfo[1]);
+	return unroll(s, pragmainfo[0], pragmainfo[1]);
 }
 
 
@@ -96,7 +107,9 @@ ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s, size_t unrolling_factor, siz
 		r = loopUnrolling(for_loop, unrolling_factor, target_level);		
 	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
 		cout << "[ICE/UnrollUIUC/tiling2] Do loop" << endl;
-		r = true;
+
+		r = loopUnrolling(do_loop, unrolling_factor, target_level);
+
 	} else {
 		cerr << "[ICE/UnrollUIUC/tiling2] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
@@ -207,25 +220,152 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
   ROSE_ASSERT(ivar&& lb && ub && step);
   ROSE_ASSERT(isSgBasicBlock(orig_body));
 
+  string iter_var_name = "_iter_count_"+ rose::StringUtility::numberToString(++SageInterface::gensym_counter);
+  string fringe_var_name = "_fringe_"+ rose::StringUtility::numberToString(++SageInterface::gensym_counter);
+
+  // Declaring variable begining of the enclosing function
+  SgFunctionDefinition* funcDef = SageInterface::getEnclosingFunctionDefinition(target_loop);
+  ROSE_ASSERT(funcDef);
+  SgBasicBlock* funcBody = funcDef->get_body();
+  ROSE_ASSERT(funcBody);
+ 
+  SgVariableDeclaration* iter_var_decl = SageBuilder::buildVariableDeclaration(iter_var_name, SageBuilder::buildIntType(), NULL, funcDef->get_scope());
+  SageInterface::prependStatement(iter_var_decl, funcBody); 
+
+  SgVariableDeclaration* fringe_var_decl = SageBuilder::buildVariableDeclaration(fringe_var_name, SageBuilder::buildIntType(), NULL, funcDef->get_scope());
+  SageInterface::prependStatement(fringe_var_decl, funcBody); 
+
+   SgScopeStatement* scope = target_loop->get_scope();
+   ROSE_ASSERT(scope);
+
    // generate the fringe loop
    bool needFringe = true;
    SgFortranDo* fringe_loop = SageInterface::deepCopy<SgFortranDo>(target_loop);
    SageInterface::insertStatementAfter(target_loop,fringe_loop);
+
  //  SageInterface::removeStatement(fringe_loop->get_initialization());
  //  fringe_loop->set_initialization(NULL);
-   SageInterface::replaceExpression(fringe_loop->get_initialization(), NULL, false);
+ ////  SageInterface::replaceExpression(fringe_loop->get_initialization(), NULL, false);
+/*   SgExpression *del_exp = isSgExpression(fringe_loop->get_initialization());
+   fringe_loop->set_initialization(NULL);
+   SageInterface::deepDelete(del_exp);
+*/
+   // (ub - lb + 1)
+   SgExpression* raw_range_exp = SageBuilder::buildSubtractOp(
+				  SageBuilder::buildAddOp(
+				    SageInterface::copyExpression(ub),
+				    SageBuilder::buildIntVal(1)),
+            			  SageInterface::copyExpression(lb));
+  
+   //if MOD((ub - lb + 1),step) .eq. 0
+   SgExprListExp* mod_1_e_list = SageBuilder::buildExprListExp(); 
+   SageInterface::appendExpression(mod_1_e_list,  raw_range_exp);
+   SageInterface::appendExpression(mod_1_e_list,  SageInterface::copyExpression(step));
+ 
+   SgExprStatement* condition_1 = SageBuilder::buildExprStatement(
+				      SageBuilder::buildEqualityOp(
+				        SageBuilder::buildFunctionCallExp("MOD", SgTypeInt::createType(), mod_1_e_list, scope),
+				        SageBuilder::buildIntVal(0)));  
 
-  // _lu_iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;
-  SgExpression* raw_range_exp = SageBuilder::buildSubtractOp(SageBuilder::buildAddOp(SageInterface::copyExpression(ub),SageBuilder::buildIntVal(1)),
-            SageInterface::copyExpression(lb));
-  raw_range_exp->set_need_paren(true);
-  SgExpression* range_d_step_exp = SageBuilder::buildDivideOp(raw_range_exp,SageInterface::copyExpression(step));//(ub-lb+1)/step
-  SgExpression* condition_1 = SageBuilder::buildEqualityOp(SageBuilder::buildModOp(SageInterface::copyExpression(raw_range_exp),SageInterface::copyExpression(step)),SageBuilder::buildIntVal(0)); //(ub-lb+1)%step ==0
+   SgExprStatement* true_1 = SageBuilder::buildAssignStatement(
+			       SageBuilder::buildVarRefExp(iter_var_name, scope),
+        		       SageBuilder::buildDivideOp(
+			         SageInterface::copyExpression(raw_range_exp),
+ 				 SageInterface::copyExpression(step)
+			     ));
 
-  SgExpression* iter_count_exp = SageBuilder::buildConditionalExp(condition_1,range_d_step_exp, SageBuilder::buildAddOp(SageInterface::copyExpression(range_d_step_exp),SageBuilder::buildIntVal(1)));
+   SgExprStatement* false_1 = SageBuilder::buildAssignStatement(
+				SageBuilder::buildVarRefExp(iter_var_name, scope),
+				SageBuilder::buildAddOp(
+        		          SageBuilder::buildDivideOp(
+			 	    SageInterface::copyExpression(raw_range_exp),
+				    SageInterface::copyExpression(step)),
+   				  SageBuilder::buildIntVal(1)
+				));
+
+   SgIfStmt* if_iter_count = SageBuilder::buildIfStmt(
+			      condition_1,
+			      SageBuilder::buildBasicBlock(
+				true_1
+                              ),
+			      SageBuilder::buildBasicBlock(
+				false_1
+			      ));
+
+   SageInterface::insertStatementBefore(target_loop, if_iter_count);
+   SageInterface::attachComment(if_iter_count, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
+
   // fringe = iteration_count%unroll_factor==0 ? 0:unroll_factor*step
-  SgExpression* condition_2 = SageBuilder::buildEqualityOp(SageBuilder::buildModOp(iter_count_exp, SageBuilder::buildIntVal(unrolling_factor)), SageBuilder::buildIntVal(0));
-  SgExpression* initor = SageBuilder::buildConditionalExp(condition_2, SageBuilder::buildIntVal(0), SageBuilder::buildMultiplyOp(SageBuilder::buildIntVal(unrolling_factor),SageInterface::copyExpression(step)));
+   SgExprListExp* mod_2_e_list = SageBuilder::buildExprListExp(); 
+   SageInterface::appendExpression(mod_2_e_list, SageBuilder::buildVarRefExp(iter_var_name, funcDef->get_scope()) );
+   SageInterface::appendExpression(mod_2_e_list, SageBuilder::buildIntVal(unrolling_factor)); 
+ 
+   SgExprStatement* condition_2 = SageBuilder::buildExprStatement(
+				      SageBuilder::buildEqualityOp(
+				        SageBuilder::buildFunctionCallExp("MOD", SgTypeInt::createType(), mod_2_e_list, scope),
+				        SageBuilder::buildIntVal(0)));  
+
+
+  SgExprStatement* true_2 = SageBuilder::buildAssignStatement(
+			      SageBuilder::buildVarRefExp(fringe_var_name, scope),
+			      SageBuilder::buildIntVal(0) 
+                            );
+
+  SgExprStatement* false_2 = SageBuilder::buildAssignStatement(
+			       SageBuilder::buildVarRefExp(fringe_var_name, scope),
+			       SageBuilder::buildMultiplyOp(
+				 SageBuilder::buildIntVal(unrolling_factor),
+				 SageInterface::copyExpression(step)));
+
+  SgIfStmt* if_fringe = SageBuilder::buildIfStmt(
+			      condition_2,
+			      SageBuilder::buildBasicBlock(
+				true_2
+                              ),
+			      SageBuilder::buildBasicBlock(
+				false_2
+			      ));
+
+   SageInterface::insertStatementBefore(target_loop, if_fringe);
+   SageInterface::attachComment(if_fringe, "fringe = iter_count%unroll_factor==0 ? 0:unroll_factor*step");
+
+//////////////
+   // Declare iter_cout var
+/*   SgVariableDeclaration* fringe_decl = SageBuilder::buildVariableDeclaration(fringe_name, SageBuilder::buildIntType(),SageBuilder::buildAssignInitializer(initor), scope);
+   SageInterface::insertStatementBefore(target_loop, fringe_decl);
+ */
+  // _lu_iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;
+/*  SgExpression* raw_range_exp = SageBuilder::buildSubtractOp(
+				  SageBuilder::buildAddOp(
+				    SageInterface::copyExpression(ub),
+				    SageBuilder::buildIntVal(1)),
+            			  SageInterface::copyExpression(lb));
+
+  raw_range_exp->set_need_paren(true);
+
+  SgExpression* range_d_step_exp = SageBuilder::buildDivideOp(raw_range_exp,SageInterface::copyExpression(step));//(ub-lb+1)/step
+
+  SgExpression* condition_1 = SageBuilder::buildEqualityOp(
+				SageBuilder::buildModOp(
+				  SageInterface::copyExpression(raw_range_exp),
+				  SageInterface::copyExpression(step)), 
+				SageBuilder::buildIntVal(0)); //(ub-lb+1)%step ==0
+
+  SgExpression* iter_count_exp = SageBuilder::buildConditionalExp(
+				   condition_1, range_d_step_exp, SageBuilder::buildAddOp(
+								    SageInterface::copyExpression(range_d_step_exp),
+								    SageBuilder::buildIntVal(1)));
+*/
+  // fringe = iteration_count%unroll_factor==0 ? 0:unroll_factor*step
+/*  SgExpression* condition_2 = SageBuilder::buildEqualityOp(
+				SageBuilder::buildModOp(
+				  iter_count_exp, 
+				  SageBuilder::buildIntVal(unrolling_factor)), 
+				SageBuilder::buildIntVal(0));
+
+  SgExpression* initor = SageBuilder::buildConditionalExp(condition_2, SageBuilder::buildIntVal(0), SageBuilder::buildMultiplyOp(
+												      SageBuilder::buildIntVal(unrolling_factor),
+												      SageInterface::copyExpression(step)));
 
    SgScopeStatement* scope = target_loop->get_scope();
    ROSE_ASSERT(scope != NULL);
@@ -234,13 +374,13 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
    SageInterface::insertStatementBefore(target_loop, fringe_decl);
    SageInterface::attachComment(fringe_decl, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
    SageInterface::attachComment(fringe_decl, "fringe = iter_count%unroll_factor==0 ? 0:unroll_factor*step");
-
+*/
   // compile-time evaluate to see if index is a constant of value 0
   // if so, the iteration count can be divided even by the unrolling factor
   // and no fringe loop is needed
   // WE have to fold on its parent node to get a possible constant since
   // constant folding only folds children nodes, not the current node to a constant
-   ConstantFolding::constantFoldingOptimization(fringe_decl,false);
+/*   ConstantFolding::constantFoldingOptimization(fringe_decl,false);
    SgInitializedName * ivarname = fringe_decl->get_variables().front();
    ROSE_ASSERT(ivarname != NULL);
    // points to a new address if constant folding happens
@@ -249,23 +389,26 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
     if (isSgIntVal(init1->get_operand_i()))
      if (isSgIntVal(init1->get_operand_i())->get_value() == 0)
        needFringe = false;
-
+*/
   // rewrite loop header ub --> ub -fringe; step --> step *unrolling_factor
-   SgBinaryOp* ub_bin_op = isSgBinaryOp(ub->get_parent());
-   ROSE_ASSERT(ub_bin_op);
-   if (needFringe)
-     ub_bin_op->set_rhs_operand(SageBuilder::buildSubtractOp(SageInterface::copyExpression(ub),SageBuilder::buildVarRefExp(fringe_name,scope)));
+ //del  SgBinaryOp* ub_bin_op = isSgBinaryOp(ub->get_parent());
+ //del  ROSE_ASSERT(ub_bin_op);
+
+   if (needFringe) {
+     //del ub_bin_op->set_rhs_operand(SageBuilder::buildSubtractOp(SageInterface::copyExpression(ub),SageBuilder::buildVarRefExp(fringe_name,scope)));
+     SageInterface::replaceExpression(ub,SageBuilder::buildSubtractOp(SageInterface::copyExpression(ub),SageBuilder::buildVarRefExp(fringe_var_name,scope)));
+   }
    else
    {
-     ub_bin_op->set_rhs_operand(SageInterface::copyExpression(ub));
-     SageInterface::removeStatement(fringe_decl);
+     //del ub_bin_op->set_rhs_operand(SageInterface::copyExpression(ub));
+     SageInterface::removeStatement(fringe_var_decl);
    }
 
-   SgBinaryOp* step_bin_op = isSgBinaryOp(step->get_parent());
-   ROSE_ASSERT(step_bin_op != NULL);
-   step_bin_op->set_rhs_operand(SageBuilder::buildMultiplyOp(SageInterface::copyExpression(step),SageBuilder::buildIntVal(unrolling_factor)));
-
-   bool isPlus = false;
+   //del SgBinaryOp* step_bin_op = isSgBinaryOp(step->get_parent());
+   //del ROSE_ASSERT(step_bin_op != NULL);
+   //del step_bin_op->set_rhs_operand(SageBuilder::buildMultiplyOp(SageInterface::copyExpression(step),SageBuilder::buildIntVal(unrolling_factor)));
+  
+/*   bool isPlus = false;
    if (isSgPlusAssignOp(step_bin_op))
      isPlus = true;
     else if (isSgMinusAssignOp(step_bin_op))
@@ -276,6 +419,20 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
       SageInterface::dumpInfo(step_bin_op);
       ROSE_ASSERT(false);
     }
+*/
+   bool isPlus = false;
+   if ( isSgIntVal(step) && isSgIntVal(step)->get_value() > 0 )
+     isPlus = true;
+    else if (isSgIntVal(step) && isSgIntVal(step)->get_value() < 0)
+      isPlus = false;
+    else
+    {
+      cerr<<"Error in SageInterface::loopUnrolling(): illegal incremental exp of a canonical loop"<<endl;
+      SageInterface::dumpInfo(step);
+      ROSE_ASSERT(false);
+    }
+
+    SageInterface::replaceExpression( step, SageBuilder::buildMultiplyOp(SageInterface::copyExpression(step),SageBuilder::buildIntVal(unrolling_factor)));
 
    // copy loop body factor -1 times, and replace reference to ivar  with ivar +/- step*[1 to factor-1]
    for (size_t i =1; i<unrolling_factor; i++)

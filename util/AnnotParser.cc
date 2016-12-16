@@ -149,6 +149,13 @@ ICE::AnnotParser::processFortranComment(SgLocatedNode* node, const std::string& 
  
       bool found_pragma = false;
       string tok_1 = *(tok.begin());
+#ifdef DEBUG	
+      cout << "Fortran comment: " ;     
+      for(tokenizer::iterator it = tok.begin(); it != tok.end(); ++it) {
+ 	  cout << *it << " ";
+      }
+      cout << endl << "+++" << endl;
+#endif
       // if there is an space between the comment indicator and name
       if(  tok_1 == "!$"
          ||tok_1 == "c$"
@@ -174,6 +181,7 @@ ICE::AnnotParser::processFortranComment(SgLocatedNode* node, const std::string& 
       }
 
       if (found_pragma) {
+	 cout << "     Found pragma! " << endl;
          target = isSgStatement(node);
          if (target==NULL)
          {
