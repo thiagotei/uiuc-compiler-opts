@@ -220,8 +220,8 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
   ROSE_ASSERT(ivar&& lb && ub && step);
   ROSE_ASSERT(isSgBasicBlock(orig_body));
 
-  string iter_var_name = "_iter_count_"+ rose::StringUtility::numberToString(++SageInterface::gensym_counter);
-  string fringe_var_name = "_fringe_"+ rose::StringUtility::numberToString(++SageInterface::gensym_counter);
+  string iter_var_name = "iter_count_"+ rose::StringUtility::numberToString(++SageInterface::gensym_counter);
+  string fringe_var_name = "fringe_"+ rose::StringUtility::numberToString(++SageInterface::gensym_counter);
 
   // Declaring variable begining of the enclosing function
   SgFunctionDefinition* funcDef = SageInterface::getEnclosingFunctionDefinition(target_loop);
@@ -229,11 +229,21 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
   SgBasicBlock* funcBody = funcDef->get_body();
   ROSE_ASSERT(funcBody);
  
-  SgVariableDeclaration* iter_var_decl = SageBuilder::buildVariableDeclaration(iter_var_name, SageBuilder::buildIntType(), NULL, funcDef->get_scope());
-  SageInterface::prependStatement(iter_var_decl, funcBody); 
+  SgVariableDeclaration* iter_var_decl = SageBuilder::buildVariableDeclaration(iter_var_name, SageBuilder::buildIntType(), NULL, funcBody->get_scope());
 
-  SgVariableDeclaration* fringe_var_decl = SageBuilder::buildVariableDeclaration(fringe_var_name, SageBuilder::buildIntType(), NULL, funcDef->get_scope());
-  SageInterface::prependStatement(fringe_var_decl, funcBody); 
+/*  std::vector<SgVariableDeclarationt *> refs = SageInterface::querySubTree<SgVariableDeclaration> (funcBody, V_SgVariableDeclaration);
+  for(std::vector<SgVariableDeclaration*>::iterator it = refs.begin(); it !=  refs.end(); ++it) {
+	SageInterface::dumpInfo(*it);	
+  }
+*/
+
+  SgVariableDeclaration* fringe_var_decl = SageBuilder::buildVariableDeclaration(fringe_var_name, SageBuilder::buildIntType(), NULL, funcBody->get_scope());
+
+  SageInterface::insertStatementAfterLastDeclaration(iter_var_decl, funcBody->get_scope());
+  SageInterface::insertStatementAfterLastDeclaration(fringe_var_decl, funcBody->get_scope());
+
+//  SageInterface::prependStatement(iter_var_decl, placeToInsert); 
+//  SageInterface::prependStatement(fringe_var_decl,); 
 
    SgScopeStatement* scope = target_loop->get_scope();
    ROSE_ASSERT(scope);
@@ -246,10 +256,15 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
  //  SageInterface::removeStatement(fringe_loop->get_initialization());
  //  fringe_loop->set_initialization(NULL);
  ////  SageInterface::replaceExpression(fringe_loop->get_initialization(), NULL, false);
-/*   SgExpression *del_exp = isSgExpression(fringe_loop->get_initialization());
-   fringe_loop->set_initialization(NULL);
-   SageInterface::deepDelete(del_exp);
-*/
+// In C the initialization of the fringe loop would be empty, but in Fortran this cannot happen.
+// So the loop variable is assigned to itself.
+   // del SgExpression * fringe_init = isSgExpression(fringe_loop->get_initialization());
+   SgAssignOp * fringe_init = isSgAssignOp(fringe_loop->get_initialization());
+   fringe_init->set_rhs_operand(SageInterface::deepCopy<SgVarRefExp>(isSgVarRefExp(fringe_init->get_lhs_operand())));
+ 
+//   fringe_loop->set_initialization(NULL);
+//   SageInterface::deepDelete(del_exp);
+
    // (ub - lb + 1)
    SgExpression* raw_range_exp = SageBuilder::buildSubtractOp(
 				  SageBuilder::buildAddOp(
