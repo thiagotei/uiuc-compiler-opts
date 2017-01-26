@@ -231,19 +231,11 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
  
   SgVariableDeclaration* iter_var_decl = SageBuilder::buildVariableDeclaration(iter_var_name, SageBuilder::buildIntType(), NULL, funcBody->get_scope());
 
-/*  std::vector<SgVariableDeclarationt *> refs = SageInterface::querySubTree<SgVariableDeclaration> (funcBody, V_SgVariableDeclaration);
-  for(std::vector<SgVariableDeclaration*>::iterator it = refs.begin(); it !=  refs.end(); ++it) {
-	SageInterface::dumpInfo(*it);	
-  }
-*/
-
   SgVariableDeclaration* fringe_var_decl = SageBuilder::buildVariableDeclaration(fringe_var_name, SageBuilder::buildIntType(), NULL, funcBody->get_scope());
 
   SageInterface::insertStatementAfterLastDeclaration(iter_var_decl, funcBody->get_scope());
   SageInterface::insertStatementAfterLastDeclaration(fringe_var_decl, funcBody->get_scope());
 
-//  SageInterface::prependStatement(iter_var_decl, placeToInsert); 
-//  SageInterface::prependStatement(fringe_var_decl,); 
 
    SgScopeStatement* scope = target_loop->get_scope();
    ROSE_ASSERT(scope);
@@ -253,18 +245,12 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
    SgFortranDo* fringe_loop = SageInterface::deepCopy<SgFortranDo>(target_loop);
    SageInterface::insertStatementAfter(target_loop,fringe_loop);
 
- //  SageInterface::removeStatement(fringe_loop->get_initialization());
- //  fringe_loop->set_initialization(NULL);
  ////  SageInterface::replaceExpression(fringe_loop->get_initialization(), NULL, false);
 // In C the initialization of the fringe loop would be empty, but in Fortran this cannot happen.
 // So the loop variable is assigned to itself.
-   // del SgExpression * fringe_init = isSgExpression(fringe_loop->get_initialization());
    SgAssignOp * fringe_init = isSgAssignOp(fringe_loop->get_initialization());
    fringe_init->set_rhs_operand(SageInterface::deepCopy<SgVarRefExp>(isSgVarRefExp(fringe_init->get_lhs_operand())));
  
-//   fringe_loop->set_initialization(NULL);
-//   SageInterface::deepDelete(del_exp);
-
    // (ub - lb + 1)
    SgExpression* raw_range_exp = SageBuilder::buildSubtractOp(
 				  SageBuilder::buildAddOp(
