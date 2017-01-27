@@ -91,15 +91,15 @@ ICE::Result ICE::InterchangeUIUC::interchange(SgStatement* s,  size_t depth, siz
 //	SageInterface::dumpInfo(s);
 
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
-		cout << "[ICE/InterchangeUIUC/tiling2] For loop" << endl;
+		cout << "[ICE/InterchangeUIUC/interchange] For loop" << endl;
 		SageInterface::loopInterchange(for_loop, depth, lexicoOrde);		
 		r = true;
 	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
-		cout << "[ICE/InterchangeUIUC/tiling2] Do loop" << endl;
+		cout << "[ICE/InterchangeUIUC/interchange] Do loop" << endl;
 		loopInterchange(do_loop, depth, lexicoOrde);
 		r = true;
 	} else {
-		cerr << "[ICE/InterchangeUIUC/tiling2] ERROR! SgStatement not a For neither a Do loop!" << endl;	
+		cerr << "[ICE/InterchangeUIUC/interchange] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
 	
