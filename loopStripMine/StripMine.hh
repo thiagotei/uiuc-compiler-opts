@@ -13,6 +13,9 @@
 
 using namespace std;
 
+namespace SB = SageBuilder;
+namespace SI = SageInterface;
+
 namespace ICE
 {
 	namespace StripMineUIUC
@@ -26,6 +29,7 @@ namespace ICE
 		Result stripmineFortran(SgStatement * s, std::vector<int>& pragmainfo);
 		Result stripmine(SgStatement * s, size_t targetLevel, size_t tileSize);
 		bool loopStripMine(SgFortranDo* loopNest, size_t targetLevel, size_t tileSize);
+		bool loopStripMine(SgForStatement* loopNest, size_t targetLevel, size_t tileSize);
 		SgFortranDo* buildFortranDo(SgExpression* initialization, SgExpression* bound, SgExpression* increment, SgBasicBlock* loop_body);
 
 	}
