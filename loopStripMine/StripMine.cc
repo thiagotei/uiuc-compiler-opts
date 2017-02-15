@@ -330,11 +330,6 @@ bool ICE::StripMineUIUC::loopStripMine(SgFortranDo* loopNest, size_t targetLevel
 
   //It needs to be after the Implicit None statement.
   // if there is a SgImplicitStatement, put it afterwards.
-/*  std::vector<SgImplicitStatement *> implicit_st= SI::querySubTree<SgImplicitStatemento>(funcBody,V_SgImplicitStatement);
-  ROSE_ASSERT(implicit_st.size()==0);
-  if (isSgImplicitStatement(implicit_st[0]))
-*/
-
   SgStatement * insert_target =  SI::findLastDeclarationStatement(funcBody->get_scope(), false);
   if (insert_target) {
      insert_target = SI::getNextStatement(insert_target); 
@@ -342,7 +337,6 @@ bool ICE::StripMineUIUC::loopStripMine(SgFortranDo* loopNest, size_t targetLevel
      insert_target = SI::getFirstStatement(funcBody->get_scope());
   }
   SI::insertStatementBefore(insert_target, ndecl);
-//  SI::prependStatement(ndecl, funcBody);
 
 // Creating lower bound and upper bound using a formula for stripmine.
 
@@ -432,7 +426,8 @@ SgFortranDo* ICE::StripMineUIUC::buildFortranDo(
 	SgExpression* initialization, 
 	SgExpression* bound, 
 	SgExpression* increment, 
-	SgBasicBlock* loop_body)
+	SgBasicBlock* loop_body,
+	bool hasEndStatement)
 {
      //SgForStatement * result = new SgForStatement(test,increment, loop_body);
      SgFortranDo* result = new SgFortranDo(initialization, bound, increment, loop_body);
@@ -453,6 +448,7 @@ SgFortranDo* ICE::StripMineUIUC::buildFortranDo(
      if (increment)
           increment->set_parent(result);
 
+     result->set_has_end_statement(hasEndStatement);
      return result;
 }
 
