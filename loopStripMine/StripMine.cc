@@ -346,9 +346,13 @@ bool ICE::StripMineUIUC::loopStripMine(SgFortranDo* loopNest, size_t targetLevel
   SgExprListExp * lb_cl_arg_list = SB::buildExprListExp();
   SI::appendExpression(lb_cl_arg_list,
                   SB::buildDivideOp(
-                    SB::buildSubtractOp(
-                      SI::copyExpression(lb),
-                      SB::buildIntVal(tile_offset)), 
+	//Cast the operation to real, otherwise the FLOOR wont compile	
+	            SB::buildFunctionCallExp("REAL", SgTypeFloat::createType(),
+		      SB::buildExprListExp(
+                        SB::buildSubtractOp(
+                          SI::copyExpression(lb),
+                          SB::buildIntVal(tile_offset))),
+		      scope), 
                     SB::buildIntVal(tileSize))); 
 
   SgExpression* lb_cl = SB::buildAddOp(
@@ -365,10 +369,13 @@ bool ICE::StripMineUIUC::loopStripMine(SgFortranDo* loopNest, size_t targetLevel
 //  ub_cl_arg_list->append_expression(
   SI::appendExpression(ub_cl_arg_list,
                     SB::buildDivideOp(
-                      SB::buildSubtractOp(
-                        SI::copyExpression(ub),
-                        SB::buildIntVal(tile_offset)), 
-                      SB::buildIntVal(tileSize))); 
+		      SB::buildFunctionCallExp("REAL", SgTypeFloat::createType(),    
+			SB::buildExprListExp(
+                          SB::buildSubtractOp(
+                            SI::copyExpression(ub),
+                            SB::buildIntVal(tile_offset))), 
+			scope),
+                        SB::buildIntVal(tileSize))); 
   SgExpression* bound = SB::buildAddOp(
                           SB::buildMultiplyOp(
                             SB::buildFunctionCallExp("FLOOR", SgTypeInt::createType(),ub_cl_arg_list, scope ),                            SB::buildIntVal(tileSize)), 
