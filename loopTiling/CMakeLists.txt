@@ -12,7 +12,7 @@ include_directories(${ROSE_INC_PATH} ${Boost_INCLUDE_DIR})
 add_executable(loopTiling ${tiling_src})
 #add_library(loopTiling SHARED ${tiling_src})
 target_sources(loopTiling
-	        PRIVATE
+		PUBLIC
 		 ../sageInterface/SageInterfaceUIUC.cc)
 target_link_libraries(loopTiling util)
 target_link_libraries(loopTiling rose)
