@@ -119,7 +119,7 @@ size_t ICE::StripMineUIUC::stripmineAll(SgProject * project)
 
 bool ICE::StripMineUIUC::loopStripMine(SgForStatement* loopNest, size_t targetLevel, size_t tileSize)
 {
-	return SIUI::loopBlocking(loopNest, targetLevel, tileSize, 0);
+	return SIUI::loopBlocking(loopNest, targetLevel, tileSize, targetLevel -1);
 }
 
 
