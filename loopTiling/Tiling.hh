@@ -10,8 +10,11 @@
 #include <vector>
 #include <AnnotParser.hh>
 #include <Result.hh>
+#include <SageInterfaceUIUC.hh>
 
 using namespace std;
+
+namespace SIUI = ICE::SageInterfaceUIUC;
 
 namespace ICE
 {
@@ -26,7 +29,6 @@ namespace ICE
 		Result tilingFortran(SgStatement * s, std::vector<int>& pragmainfo);
 		Result tiling(SgStatement * s, size_t targetLevel, size_t tileSize);
 		bool loopTiling(SgFortranDo* loopNest, size_t targetLevel, size_t tileSize);
-		SgFortranDo* buildFortranDo(SgExpression* initialization, SgExpression* bound, SgExpression* increment, SgBasicBlock* loop_body);
 
 	}
 }

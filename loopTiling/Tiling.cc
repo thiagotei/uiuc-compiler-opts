@@ -248,7 +248,7 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
 
    incr_exp = SageBuilder::buildIntVal(tileSize);
 
-  SgFortranDo* control_loop = buildFortranDo(initialization, bound,incr_exp, SageBuilder::buildBasicBlock());
+  SgFortranDo* control_loop = SIUI::buildFortranDo(initialization, bound,incr_exp, SageBuilder::buildBasicBlock());
   SageInterface::insertStatementBefore(loopNest, control_loop);
   // move loopNest into the control loop
   SageInterface::removeStatement(loopNest);
@@ -282,34 +282,6 @@ bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size
   SageInterface::constantFolding(control_loop->get_bound());
   SageInterface::constantFolding(control_loop->get_increment());
   return true;
-}
-
-SgFortranDo* ICE::TilingUIUC::buildFortranDo(
-	SgExpression* initialization, 
-	SgExpression* bound, 
-	SgExpression* increment, 
-	SgBasicBlock* loop_body)
-{
-     //SgForStatement * result = new SgForStatement(test,increment, loop_body);
-     SgFortranDo* result = new SgFortranDo(initialization, bound, increment, loop_body);
-     ROSE_ASSERT(result);
-
-  // DQ (11/28/2010): Added specification of case insensitivity for Fortran.
-     if (SageBuilder::symbol_table_case_insensitive_semantics == true)
-          result->setCaseInsensitive(true);
-
-     SageInterface::setOneSourcePositionForTransformation(result);
-
-     if (initialization)
-          initialization->set_parent(result);
-     if (bound)
-	  bound->set_parent(result);
-     if (loop_body)
-          loop_body->set_parent(result);
-     if (increment)
-          increment->set_parent(result);
-
-     return result;
 }
 
 void ICE::TilingUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
