@@ -32,7 +32,7 @@ SUBROUTINE MATRIXPRODUCT(A, rowsA, colsA, B, rowsB, colsB, C, rowsC, colsC, ErrC
         END DO
         
         !Find product as per above formula
-!$  uiuc_unroll 2 3
+!$  uiuc_unroll 3 5
         DO i = 1, rowsA, 1
                 DO j = 1, colsB, 1
                         DO k = 1, colsA, 1 

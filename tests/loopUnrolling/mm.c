@@ -5,7 +5,7 @@ int main()
   int m = 10, p = 10, q = 10, c, d, k, sum = 0;
   int first[10][10], second[10][10], multiply[10][10];
  
-#pragma uiuc_unroll 5 3 
+#pragma uiuc_unroll 3 5 
     for (c = 0; c < m; c++) {
       for (d = 0; d < q; d++) {
         for (k = 0; k < p; k++) {

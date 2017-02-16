@@ -96,7 +96,7 @@ ICE::Result ICE::UnrollUIUC::unrollFortran(SgStatement* s, vector<int>& pragmain
 }
 
 
-ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s, size_t unrolling_factor, size_t target_level) 
+ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s, size_t target_level, size_t unrolling_factor) 
 {
 	bool r;
 //	SageInterface::dumpInfo(s);
@@ -104,11 +104,11 @@ ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s, size_t unrolling_factor, siz
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
 		cout << "[ICE/UnrollUIUC/tiling2] For loop" << endl;
 		//SageInterface::loopUnrolling(for_loop, unrolling_factor);		
-		r = loopUnrolling(for_loop, unrolling_factor, target_level);		
+		r = loopUnrolling(for_loop, target_level, unrolling_factor);		
 	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
 		cout << "[ICE/UnrollUIUC/tiling2] Do loop" << endl;
 
-		r = loopUnrolling(do_loop, unrolling_factor, target_level);
+		r = loopUnrolling(do_loop, target_level, unrolling_factor);
 
 	} else {
 		cerr << "[ICE/UnrollUIUC/tiling2] ERROR! SgStatement not a For neither a Do loop!" << endl;	
@@ -118,7 +118,7 @@ ICE::Result ICE::UnrollUIUC::unroll(SgStatement* s, size_t unrolling_factor, siz
 	return Result(r);
 }
 
-bool ICE::UnrollUIUC::loopUnrolling(SgForStatement* loop_nest, size_t unrolling_factor, size_t target_level) 
+bool ICE::UnrollUIUC::loopUnrolling(SgForStatement* loop_nest, size_t target_level, size_t unrolling_factor) 
 {
 
   ROSE_ASSERT(loop_nest != NULL);
@@ -137,7 +137,7 @@ bool ICE::UnrollUIUC::loopUnrolling(SgForStatement* loop_nest, size_t unrolling_
   return true;
 }
 
-bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* loop_nest, size_t unrolling_factor, size_t target_level) 
+bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* loop_nest, size_t target_level, size_t unrolling_factor) 
 {
 
   ROSE_ASSERT(loop_nest != NULL);
