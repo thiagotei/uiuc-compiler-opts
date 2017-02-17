@@ -132,6 +132,15 @@ bool ICE::InterchangeUIUC::loopInterchange(SgFortranDo* loop, size_t depth, size
 
   // convert the lexicographical number to a permutation order array permutation[depth]
   std::vector<size_t> changedOrder = getPermutationOrder (depth, lexicoOrder);
+  if (enable_debug) {
+	cout << "[loopInterchange] new order for "<<lexicoOrder <<" : ";
+        for (std::vector<size_t> ::iterator i = changedOrder.begin(); i!= changedOrder.end(); i++)
+	{
+		cout << *i << " ";		
+	}
+	cout << endl;
+  }
+
   // rewrite the loop nest to reflect the permutation
   // set the header to the new header based on the permutation array
   for (size_t i=0; i<depth; i++)
