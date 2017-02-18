@@ -35,6 +35,8 @@ namespace ICE
 		bool loopInterchange(SgForStatement* loop, size_t depth, size_t lexicoOrder);
 		bool loopInterchange(SgFortranDo* loop, size_t depth, const std::vector<size_t> &changedOrder);
 		bool loopInterchange(SgForStatement* loop, size_t depth, const std::vector<size_t> &changedOrder);
+
+		template <typename N> int checkNewOrder(std::vector<N> neworder); 
 	}
 }	
 

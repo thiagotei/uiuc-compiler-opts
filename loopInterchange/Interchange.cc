@@ -148,6 +148,8 @@ bool ICE::InterchangeUIUC::loopInterchange(SgFortranDo* loop, size_t depth, cons
   ROSE_ASSERT(loop != NULL);
   //must have at least two levels
   ROSE_ASSERT (depth >1);
+  ROSE_ASSERT (changedOrder.size()>1);
+  ROSE_ASSERT(checkNewOrder(changedOrder)==0);
 
   //TODO need to verify the input loop has n perfectly-nested children loops inside
   // save the loop nest's headers: init, test, and increment  
@@ -223,6 +225,9 @@ bool ICE::InterchangeUIUC::loopInterchange(SgForStatement* loop, size_t depth, c
   ROSE_ASSERT(loop != NULL);
   //must have at least two levels
   ROSE_ASSERT (depth >1);
+  ROSE_ASSERT (changedOrder.size()>1);
+
+  ROSE_ASSERT(checkNewOrder(changedOrder)==0);
 
   //TODO need to verify the input loop has n perfectly-nested children loops inside
   // save the loop nest's headers: init, test, and increment
@@ -310,6 +315,32 @@ void ICE::InterchangeUIUC::commandLineProcessing(std::vector<std::string> &argvL
     cout <<"---------------------------------------------------------------"<<endl;
   }
 }
+
+/*
+ * Receive a vector of numbers to be used as new order,
+ * and checks if they comprised all the loops in the depth.
+ * For instance, 2,0,1 are valid but 2,0,4 is not.
+ * Return 0 if everything is correct, 1 otherwise. 
+ */
+template <typename N>
+int ICE::InterchangeUIUC::checkNewOrder(std::vector<N> neworder)
+{
+	std::sort(neworder.begin(), neworder.end());
+	N inc = 0;
+	int ret = 0;
+	for(typename std::vector< N >::iterator it = neworder.begin(); it != neworder.end(); ++it) {
+		if (*it != inc)
+		{
+			ret = 1;
+			break;
+		}	
+		++inc;
+	}
+
+	return ret;
+}
+
+template int ICE::InterchangeUIUC::checkNewOrder<size_t> (std::vector<size_t> neworder);
 
 template ICE::Result ICE::InterchangeUIUC::interchange < const std::vector<size_t>& > (SgStatement* s, size_t depth, const std::vector<size_t> &neworder);
 
