@@ -58,7 +58,7 @@ ICE::Result ICE::InterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 	if(!s) return Result(false);	
 
 	// Expects two infos to do the tiling.
-	if(pragmainfo.size() != 2) {
+	if(pragmainfo.size() != 1) {
      		cerr<<"Error in loopInterchange, not proper info on the pragma."<<endl;
 		return Result(false);
 	}
@@ -71,20 +71,20 @@ ICE::Result ICE::InterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 		cout << endl;
 	}
 
-	std::vector<size_t> neworder = parseStringToNum<size_t>(pragmainfo[1], PRAGMA_DELIMITER);
+	std::vector<size_t> neworder = parseStringToNum<size_t>(pragmainfo[0], PRAGMA_DELIMITER);
 
-	return interchange(s, stringToNumber<size_t>(pragmainfo[0]), neworder);
+	return interchange(s, neworder.size(), neworder);
 }
 
 ICE::Result ICE::InterchangeUIUC::interchangeFortran(SgStatement * s, vector<string>& pragmainfo) 
 {
 
-        if(pragmainfo.size() != 2) {
+        if(pragmainfo.size() != 1) {
                 cerr<<"Error in loopInterchange, not proper info on the pragma."<<endl;
                 return Result(false);
         }
 
-	std::vector<size_t> neworder = parseStringToNum<size_t>(pragmainfo[1], PRAGMA_DELIMITER);
+	std::vector<size_t> neworder = parseStringToNum<size_t>(pragmainfo[0], PRAGMA_DELIMITER);
 	if(enable_debug)
 	{
 		cout << "[ICE/InterchangeUIUC/interchangeFortran] neworder: ";
@@ -95,7 +95,7 @@ ICE::Result ICE::InterchangeUIUC::interchangeFortran(SgStatement * s, vector<str
 		std::cout << endl;
 	}
 
-        return interchange(s, stringToNumber<size_t>(pragmainfo[0]), neworder);
+        return interchange(s, neworder.size(), neworder);
 }
 
 
@@ -108,12 +108,10 @@ ICE::Result ICE::InterchangeUIUC::interchange(SgStatement* s,  size_t depth, T n
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
 		cout << "[ICE/InterchangeUIUC/interchange] For loop" << endl;
 		//SageInterface::loopInterchange(for_loop, depth, neworder);		
-		loopInterchange(for_loop, depth, neworder);		
-		r = true;
+		r = loopInterchange(for_loop, depth, neworder);		
 	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
 		cout << "[ICE/InterchangeUIUC/interchange] Do loop" << endl;
-		loopInterchange(do_loop, depth, neworder);
-		r = true;
+		r = loopInterchange(do_loop, depth, neworder);
 	} else {
 		cerr << "[ICE/InterchangeUIUC/interchange] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
@@ -149,7 +147,13 @@ bool ICE::InterchangeUIUC::loopInterchange(SgFortranDo* loop, size_t depth, cons
   //must have at least two levels
   ROSE_ASSERT (depth >1);
   ROSE_ASSERT (changedOrder.size()>1);
-  ROSE_ASSERT(checkNewOrder(changedOrder)==0);
+
+  // Check the neworder sequence 
+  if(checkNewOrder(changedOrder))
+  {
+	  std::cerr << "ERROR!! The new order provided is incorrect." << std::endl;
+	  return false;
+  }
 
   //TODO need to verify the input loop has n perfectly-nested children loops inside
   // save the loop nest's headers: init, test, and increment  
@@ -227,7 +231,12 @@ bool ICE::InterchangeUIUC::loopInterchange(SgForStatement* loop, size_t depth, c
   ROSE_ASSERT (depth >1);
   ROSE_ASSERT (changedOrder.size()>1);
 
-  ROSE_ASSERT(checkNewOrder(changedOrder)==0);
+  // Check the neworder sequence 
+  if(checkNewOrder(changedOrder))
+  {
+	  std::cerr << "ERROR!! The new order provided is incorrect." << std::endl;
+	  return false;
+  }
 
   //TODO need to verify the input loop has n perfectly-nested children loops inside
   // save the loop nest's headers: init, test, and increment
