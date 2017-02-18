@@ -6,6 +6,7 @@
 #include <Cxx_Grammar.h> 
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/tokenizer.hpp>
+#include "Misc.hh"
 
 using namespace std;
 
@@ -26,7 +27,8 @@ namespace ICE
 		AnnotParser(const AnnotParser&);
 		
 		/*Process Fortran pragmas*/				
-		static size_t collectFortranTarget (SgProject * proj, TargetList_t & targets, const std::string& PRAGMA_NAME, std::vector< std::vector<int> > & pragmainfo) ;	
+		template<typename T> static size_t collectFortranTarget (SgProject * proj, TargetList_t & targets, const std::string& PRAGMA_NAME, std::vector< std::vector<T> > & pragmainfo) ;	
+		static SgStatement * processFortranComment(SgLocatedNode* node, const std::string& PRAGMA_NAME, std::vector<string>& pragmainfo) ;
 		static SgStatement * processFortranComment(SgLocatedNode* node, const std::string& PRAGMA_NAME, std::vector<int>& pragmainfo) ;
 
 		/*Process C/C++ pragmas*/
@@ -34,12 +36,10 @@ namespace ICE
 		static size_t collectPragmas (SgProject* proj, PragmaList_t& pragmas, const std::string& PRAGMA_NAME) ;
 		static SgStatement * processPragma (SgPragmaDeclaration* decl) ;
 		static SgStatement * processPragma (SgPragmaDeclaration* decl, const std::string& PRAGMA_NAME);
+		static SgStatement * processPragmaInfo (SgPragmaDeclaration* decl, const std::string& PRAGMA_NAME, std::vector<string>& pragmainfo);
 		static SgStatement * processPragmaInfo (SgPragmaDeclaration* decl, const std::string& PRAGMA_NAME, std::vector<int>& pragmainfo);
 
 		typedef boost::tokenizer<boost::char_separator<char> > tokenizer;
-		template<typename T> static T stringToNumber(const string &text);
-	 	//static int stringToNumber(const string &text);
 	};
 }
-//template int ICE::AnnotParser::stringToNumber<int>(const string &);
 #endif

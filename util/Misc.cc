@@ -62,3 +62,38 @@ std::vector<size_t> ICE::getPermutationOrder( size_t n, size_t lexicoOrder)
   return s;
 }
 
+/*
+ * Parse a string with delimiter given and convert it to number.
+ */
+template <typename N>
+std::vector<N> ICE::parseStringToNum(const std::string &str, const std::string &delimiter ) 
+{
+	std::vector<N> nums;
+	size_t last = 0; size_t next = 0; 
+	while ((next = str.find(delimiter, last)) != std::string::npos) { 
+		//std::cout << str.substr(last, next-last);
+		nums.push_back(stringToNumber<N>(str.substr(last, next-last)));
+		last = next + 1; 
+	} 
+	nums.push_back(stringToNumber<N>(str.substr(last)));
+	//std::cout << last;
+	return nums;
+}
+
+template <typename T>
+T  ICE::stringToNumber ( const std::string &Text )
+{
+	std::istringstream ss(Text);
+	T result;
+	return ss >> result ? result : 0;
+}
+
+template size_t ICE::stringToNumber<size_t>( const std::string &Text);
+
+template int ICE::stringToNumber<int>( const std::string &Text);
+
+template std::vector<size_t> ICE::parseStringToNum<size_t>(const std::string &str, const std::string &delimiter); 
+
+template std::vector<int> ICE::parseStringToNum<int>(const std::string &str, const std::string &delimiter); 
+
+

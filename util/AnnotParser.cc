@@ -81,8 +81,8 @@ ICE::AnnotParser::collectPragmas (SgProject* proj, PragmaList_t& pragmas, const 
 }
 
 
-
-size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& targets, const std::string& PRAGMA_NAME, std::vector< std::vector<int> > & pragmasinfo) 
+template <typename T>
+size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& targets, const std::string& PRAGMA_NAME, std::vector< std::vector< T > > & pragmasinfo) 
 {
   typedef Rose_STL_Container<SgNode *> NodeList_t;
   NodeList_t raw_list = NodeQuery::querySubTree (proj, V_SgStatement);
@@ -90,7 +90,7 @@ size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& ta
   for (NodeList_t::reverse_iterator i = raw_list.rbegin ();
       i != raw_list.rend (); ++i)
   {
-    std::vector<int> pragmainfo;
+    std::vector<T> pragmainfo;
     SgStatement* decl = isSgStatement(*i);
     if (processFortranComment(decl, PRAGMA_NAME, pragmainfo))
     {
@@ -100,6 +100,19 @@ size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& ta
     }
   }
   return count;
+}
+
+SgStatement *
+ICE::AnnotParser::processFortranComment(SgLocatedNode* node, const std::string& PRAGMA_NAME, std::vector<int>& pragmainfo)
+{
+	vector<string> pragmainfo_str;
+	SgStatement* res = processFortranComment(node, PRAGMA_NAME, pragmainfo_str);
+
+	for(vector<string>::iterator it = pragmainfo_str.begin(); it != pragmainfo_str.end(); it++){
+		pragmainfo.push_back(stringToNumber<int>(*it));			
+	}
+
+	return res;
 }
 
 /*
@@ -115,7 +128,7 @@ size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& ta
  *  Liao, 12/19/2008
  */
 SgStatement *
-ICE::AnnotParser::processFortranComment(SgLocatedNode* node, const std::string& PRAGMA_NAME, std::vector<int>& pragmainfo)
+ICE::AnnotParser::processFortranComment(SgLocatedNode* node, const std::string& PRAGMA_NAME, std::vector<string>& pragmainfo)
 {
   SgStatement* target = NULL;
   ROSE_ASSERT(node);
@@ -165,7 +178,7 @@ ICE::AnnotParser::processFortranComment(SgLocatedNode* node, const std::string& 
 	   if (*itA == PRAGMA_NAME) {
    	      for(tokenizer::iterator it = ++itA; it != tok.end(); ++it) {
 	         //cout << *it << " blah" << endl;
-	         pragmainfo.push_back(stringToNumber<int>(*it));
+	         pragmainfo.push_back(*it);
       	      }
 
               found_pragma = true;
@@ -175,7 +188,7 @@ ICE::AnnotParser::processFortranComment(SgLocatedNode* node, const std::string& 
                  ||tok_1 == "*$"+PRAGMA_NAME) {
 	   for(tokenizer::iterator it = ++tok.begin(); it != tok.end(); ++it) {
 	        //cout << *it << " blah" << endl;
-	        pragmainfo.push_back(stringToNumber<int>(*it));
+	        pragmainfo.push_back(*it);
       	    }
             found_pragma = true;
       }
@@ -258,8 +271,29 @@ ICE::AnnotParser::processPragma (SgPragmaDeclaration* decl, const std::string& P
   //return const_cast<SgStatement *> (ASTtools::findNextStatement (decl));
 }
 
+/*
+ * Converts pragma's info to integer. 
+ *
+ */ 
 SgStatement *
 ICE::AnnotParser::processPragmaInfo (SgPragmaDeclaration* decl, const std::string& PRAGMA_NAME, std::vector<int>& pragmainfo) 
+{
+	vector<string> pragmainfo_str; 
+	SgStatement* res = processPragmaInfo(decl,PRAGMA_NAME, pragmainfo_str);
+
+	for(vector<string>::iterator it = pragmainfo_str.begin(); it != pragmainfo_str.end(); ++it) {
+		pragmainfo.push_back(stringToNumber<int>(*it));
+	}
+
+	return res;
+}
+
+/*
+ * Return pragma info in an array of strings.
+ *
+ */ 
+SgStatement *
+ICE::AnnotParser::processPragmaInfo (SgPragmaDeclaration* decl, const std::string& PRAGMA_NAME, std::vector<string>& pragmainfo) 
 {
   if (!decl || !decl->get_pragma ())
     return 0;
@@ -275,7 +309,7 @@ ICE::AnnotParser::processPragmaInfo (SgPragmaDeclaration* decl, const std::strin
 
   for(tokenizer::iterator it = ++tok.begin(); it != tok.end(); ++it) {
 	//cout << *it << " blah" << endl;
-	pragmainfo.push_back(stringToNumber<int>(*it));
+	pragmainfo.push_back(*it);
   }
 
   // Get statement to outline
@@ -284,11 +318,8 @@ ICE::AnnotParser::processPragmaInfo (SgPragmaDeclaration* decl, const std::strin
 }
 
 
-template <typename T>
-T  ICE::AnnotParser::stringToNumber ( const string &Text )
-{
-	istringstream ss(Text);
-	T result;
-	return ss >> result ? result : 0;
-}
+template size_t ICE::AnnotParser::collectFortranTarget<int>(SgProject * proj, TargetList_t & targets, const std::string& PRAGMA_NAME, std::vector< std::vector<int> > & pragmainfo);
+
+template size_t ICE::AnnotParser::collectFortranTarget<string>(SgProject * proj, TargetList_t & targets, const std::string& PRAGMA_NAME, std::vector< std::vector<string> > & pragmainfo);
+
 
