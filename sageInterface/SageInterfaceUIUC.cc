@@ -89,7 +89,10 @@ bool ICE::SageInterfaceUIUC::loopBlocking(SgForStatement* loopNest, size_t targe
   SgScopeStatement* scope = loopNest->get_scope();
   SgVariableDeclaration* loop_index_decl = SB::buildVariableDeclaration
   (ivar2_name, SB::buildIntType(),NULL, scope);
-  SI::insertStatementBefore(loopNest, loop_index_decl);
+  
+    //Insert it before the previous statement
+  SI::insertStatementBefore(SI::getPreviousStatement(loopNest), loop_index_decl);
+
    // init statement of the loop header, copy the lower bound
    SgStatement* init_stmt = SB::buildAssignStatement(SB::buildVarRefExp(ivar2_name,scope), SI::copyExpression(lb));
    //two cases <= or >= for a normalized loop
