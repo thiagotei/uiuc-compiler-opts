@@ -16,6 +16,7 @@ int main()
         sum = 0;
       }
     }
+// endlooptransformation
  
     printf("Product of entered matrices:-\n");
 #pragma rose_outline 

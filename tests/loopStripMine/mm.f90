@@ -40,6 +40,7 @@ SUBROUTINE MATRIXPRODUCT(A, rowsA, colsA, B, rowsB, colsB, C, rowsC, colsC, ErrC
                         END DO
                 END DO
         END DO
+! endlooptransformation
         
         !ErrCode = 1 => Subroutine returned successfully
         ErrCode = 1

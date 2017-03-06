@@ -201,24 +201,24 @@ ICE::AnnotParser::processFortranComment(SgLocatedNode* node, const std::string& 
             cerr<<"Unhandled case when a Fortran statement is attached to a non-statement node!!"<<endl;
             ROSE_ASSERT(false);
          }
-         removeList.push_back(*i);
+         //removeList.push_back(*i);
       }
 
     } // end if Fortran comment
   } // end for-loop
 
   // remove those special comments
-  for (std::vector<PreprocessingInfo* >::iterator j = removeList.begin();
+/*  for (std::vector<PreprocessingInfo* >::iterator j = removeList.begin();
        j!=removeList.end();j++)
   {
     comments->erase(find(comments->begin(), comments->end(),*j));
-
+*/
  // DQ (2/27/2009): Don't mix free with C++ code (malloc/free for C and new/delete for C++)
  // free memory also
  // free(*j);
-    delete(*j);
+/*    delete(*j);
   }
-
+*/
   return target; // const_cast<SgStatement *> (target);
 }
 
