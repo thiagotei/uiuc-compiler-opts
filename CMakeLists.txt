@@ -5,7 +5,15 @@ if(NOT BOOST_ROOT)
 	message(SEND_ERROR "ERROR! -DBOOST_ROOT=<...> must be defined!")
 endif()
 
+#SET(CMAKE_SKIP_BUILD_RPATH  FALSE)
+#SET(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+
 set(Boost_NO_SYSTEM_PATHS ON)
+
+#        set(Boost_USE_STATIC_LIBS        OFF)
+#        set(Boost_USE_MULTITHREADED      ON)
+#        set(Boost_USE_STATIC_RUNTIME     OFF)
+#        	set(BOOST_ALL_DYN_LINK           ON)   # force dynamic linking for all libraries
 
 find_package(Boost 1.54.0 COMPONENTS system REQUIRED)
 #find_package(Boost 1.54.0 REQUIRED)
@@ -17,10 +25,6 @@ if(Boost_FOUND)
 	message(STATUS "** Boost Library ${Boost_LIBRARY_DIRS}")
 	message(STATUS "** Boost Libraries ${Boost_LIBRARIES}")
 	include_directories(${Boost_INCLUDE_DIRS})
-	set(Boost_USE_STATIC_LIBS        OFF)
-	set(Boost_USE_MULTITHREADED      ON)
-	set(Boost_USE_STATIC_RUNTIME     OFF)
-	set(BOOST_ALL_DYN_LINK           ON)   # force dynamic linking for all libraries
 	#add_definitions(-DBOOST_ALL_NO_LIB)  # tell the compiler to undefine this boost macro
 endif()
 
@@ -49,6 +53,16 @@ message(STATUS "** Rose Lib Path ${ROSE_LIB_PATH}")
 
 add_library(rose SHARED IMPORTED)
 set_target_properties(rose PROPERTIES IMPORTED_LOCATION ${ROSE_LIB_PATH}/librose.so )
+message(STATUS "Boost ${Boost_LIBRARIES}")
+
+#foreach(boost_id ${Boost_LIBRARIES})
+#        get_filename_component(b_comp ${boost_id} NAME_WE)
+#        add_library(my_${b_comp} SHARED IMPORTED)
+#        set_target_properties(my_${b_comp} PROPERTIES IMPORTED_LOCATION  ${boost_id})
+#        set(MY_Boost_LIBRARIES ${MY_Boost_LIBRARIES} my_${b_comp} )
+#        message(STATUS "Targeting properties for (my_${b_comp}) ${b_comp}: ${boost_id}")
+#endforeach(boost_id) 
+#message(STATUS "FULL my boost lib: ${MY_Boost_LIBRARIES}")
 
 # Use to add fPIC to static libraries, i.e. util
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
