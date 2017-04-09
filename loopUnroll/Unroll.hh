@@ -12,8 +12,13 @@
 #include <AnnotParser.hh>
 #include <Result.hh>
 #include <constantFolding.h>
+#include <SageInterfaceUIUC.hh>
 
 using namespace std;
+
+namespace SB = SageBuilder;
+namespace SI = SageInterface;
+namespace SIUI = ICE::SageInterfaceUIUC;
 
 namespace ICE
 {
