@@ -364,4 +364,32 @@ bool ICE::SageInterfaceUIUC::loopBlocking(SgFortranDo* loopNest, size_t targetLe
   return true;
 }
 
+//Try find a name that is not a variabel already existing in parent scopes.
+string ICE::SageInterfaceUIUC::findAvailVarName(const string& var_base_name, SgScopeStatement * cscope)
+{
+    bool found_same_name = true;
+    string final_name = var_base_name;
 
+//    int tmp_counter = ++SI::gensym_counter;
+
+    while(found_same_name)
+    {
+        final_name = var_base_name + rose::StringUtility::numberToString(++SI::gensym_counter);
+        if(SI::lookupVariableSymbolInParentScopes(SgName(final_name), cscope) == NULL)
+        {
+            // Found no variable with same name in parent scopes.
+            found_same_name = false;
+            if (SgProject::get_verbose() >= 1)
+            {
+                    cout << "[SUIC/findAvailVarName] "<<final_name<<" IS available." <<endl;
+            }
+        } else {
+            if (SgProject::get_verbose() >= 1)
+            {
+                    cout << "[SUIC/findAvailVarName] "<<final_name<<" NOT available." <<endl;
+            }
+        }
+    }
+    
+    return final_name;
+}
