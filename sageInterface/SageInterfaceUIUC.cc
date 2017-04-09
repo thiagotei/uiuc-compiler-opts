@@ -84,9 +84,12 @@ bool ICE::SageInterfaceUIUC::loopBlocking(SgForStatement* loopNest, size_t targe
     parent = isSgLocatedNode(loopNest ->get_parent());
 
   ROSE_ASSERT(parent!= NULL);
-     // Now we can prepend a controlling loop index variable: __lt_var_originalIndex
-  string ivar2_name = "_lt_var_"+ivar->get_name().getString();
+
   SgScopeStatement* scope = loopNest->get_scope();
+
+  // Now we can prepend a controlling loop index variable: __lt_var_originalIndex
+  string ivar2_name = findAvailVarName("_lt_var_"+ivar->get_name().getString()+"_", scope);
+
   SgVariableDeclaration* loop_index_decl = SB::buildVariableDeclaration
   (ivar2_name, SB::buildIntType(),NULL, scope);
   
@@ -243,8 +246,7 @@ bool ICE::SageInterfaceUIUC::loopBlocking(SgFortranDo* loopNest, size_t targetLe
     parent = isSgLocatedNode(loopNest ->get_parent());
 
   ROSE_ASSERT(parent!= NULL);
-     // Now we can prepend a controlling loop index variable: __lt_var_originalIndex
-  string ivar2_name = "lt_var_"+ivar->get_name().getString();
+
   SgScopeStatement* scope = loopNest->get_scope();
 
   SgFunctionDefinition* funcDef = SI::getEnclosingFunctionDefinition(loopNest);
@@ -252,15 +254,9 @@ bool ICE::SageInterfaceUIUC::loopBlocking(SgFortranDo* loopNest, size_t targetLe
   SgBasicBlock* funcBody = funcDef->get_body();
   ROSE_ASSERT(funcBody!=NULL);
 
-  // keep the original variable name if possible
-  SgSymbol * visibleSym = NULL;
-  visibleSym = SI::lookupVariableSymbolInParentScopes(ivar2_name, funcBody);
-  if (visibleSym != NULL) // if there is a name collision, add suffix to the variable name
-  {
-    ivar2_name.append("_nom_");
-    ivar2_name.append(rose::StringUtility::numberToString(SI::gensym_counter++));
-  }
-
+  // Now we can prepend a controlling loop index variable: __lt_var_originalIndex
+  string ivar2_name = findAvailVarName("lt_var_"+ivar->get_name().getString()+"_", funcBody);
+  
   SgVariableDeclaration* ndecl = SB::buildVariableDeclaration(ivar2_name,ivar->get_type(), NULL, funcBody);
 
   //It needs to be after the Implicit None statement.
