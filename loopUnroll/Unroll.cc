@@ -438,7 +438,13 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
       ROSE_ASSERT(false);
     }
 
-    SI::replaceExpression( step, SB::buildMultiplyOp(SI::copyExpression(step),SB::buildIntVal(unrolling_factor)));
+
+   SgIntVal * val_step =isSgIntVal(step);   
+   if(val_step)
+   {
+         if(SgProject::get_verbose() >= 1)  
+                cout << "[Unroll] step value: " << val_step->get_value() << endl;
+   }
 
    // copy loop body factor -1 times, and replace reference to ivar  with ivar +/- step*[1 to factor-1]
    for (size_t i =1; i<unrolling_factor; i++)
@@ -468,6 +474,8 @@ bool ICE::UnrollUIUC::loopUnrolling(SgFortranDo* target_loop, size_t unrolling_f
      SI::appendStatement(body,isSgBasicBlock(orig_body));
     // moveStatementsBetweenBlocks(body,isSgBasicBlock(orig_body));
    }
+
+    SI::replaceExpression( step, SB::buildMultiplyOp(SI::copyExpression(step),SB::buildIntVal(unrolling_factor)));
 
    // remove the fringe loop if not needed finally
    // it is used to buffering the original loop body before in either cases

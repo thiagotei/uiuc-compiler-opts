@@ -33,9 +33,9 @@ SUBROUTINE MATRIXPRODUCT(A, rowsA, colsA, B, rowsB, colsB, C, rowsC, colsC, ErrC
         
         !Find product as per above formula
 !$  uiuc_unroll 3 5
-        DO i = 1, rowsA, 1
-                DO j = 1, colsB, 1
-                        DO k = 1, colsA, 1 
+        DO i = 1, rowsA
+                DO j = 1, colsB
+                        DO k = 1, colsA
                                 C(i,j) = C(i,j) + A(i,k)*B(k,j)
                         END DO
                 END DO
