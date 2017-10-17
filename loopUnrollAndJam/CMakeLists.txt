@@ -1,0 +1,19 @@
+
+
+set(
+unrollandjam_src
+UnrollAndJam.cc
+UnrollAndJam.hh
+)
+
+include_directories(../util)
+include_directories(../sageInterface)
+include_directories(${ROSE_INC_PATH} ${Boost_INCLUDE_DIR})
+add_executable(loopUnrollAndJam ${unrollandjam_src})
+target_sources(loopUnrollAndJam
+	PUBLIC
+	../sageInterface/SageInterfaceUIUC.cc)
+target_link_libraries(loopUnrollAndJam util)
+target_link_libraries(loopUnrollAndJam rose)
+target_link_libraries(loopUnrollAndJam  ${Boost_LIBRARIES})
+

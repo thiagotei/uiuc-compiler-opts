@@ -71,6 +71,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 add_subdirectory(loopTiling)
 add_subdirectory(loopStripMine)
 add_subdirectory(loopUnroll)
+add_subdirectory(loopUnrollAndJam)
 add_subdirectory(loopInterchange)
 add_subdirectory(util)
 

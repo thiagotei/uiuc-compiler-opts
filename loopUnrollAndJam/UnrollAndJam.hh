@@ -1,0 +1,56 @@
+
+#ifndef UNROLLING_UIUC
+#define UNROLLING_UIUC
+
+#include <cstdlib>
+#include <sage3basic.h>
+#include <Cxx_Grammar.h>
+#include <sageBuilder.h>
+#include <StringUtility.h>
+#include <string>
+#include <vector>
+#include <AnnotParser.hh>
+#include <Result.hh>
+#include <constantFolding.h>
+#include <SageInterfaceUIUC.hh>
+
+using namespace std;
+
+namespace SB = SageBuilder;
+namespace SI = SageInterface;
+namespace SIUI = ICE::SageInterfaceUIUC;
+
+namespace ICE
+{
+	namespace UnrollAndJamUIUC
+	{
+		bool enable_debug = false;
+		static const std::string PRAGMA_NAME("uiuc_unrollandjam");
+
+ 		void commandLineProcessing(std::vector<std::string> &argvList); 
+		Result unrollandjam(SgPragmaDeclaration* prag);
+		Result unrollandjamFortran(SgStatement * s, 
+			      	     vector<int>& pragmainfo);
+		Result unrollandjam(SgStatement * s, 
+                              size_t unrollandjaming_factor,
+                              size_t target_level);
+		size_t unrollandjamAll(SgProject * project);
+		bool loopUnrollAndJaming(SgForStatement *s, 
+        			   size_t unrollandjaming_factor, 
+				   size_t target_level);
+                bool loopUnrollAndJaming(SgForStatement* target_loop, 
+                                size_t unrollandjaming_factor);
+
+		bool loopUnrollAndJaming(SgFortranDo* loop_nest, 
+				   size_t unrollandjaming_factor, 
+				   size_t target_level);
+		bool loopUnrollAndJaming(SgFortranDo* target_loop, 
+				   size_t unrollandjaming_factor);
+
+
+		//bool loopUnrolling(SgForStatement * target_loop, size_t unrollandjaming_factor);	
+
+	}
+}	
+
+#endif
