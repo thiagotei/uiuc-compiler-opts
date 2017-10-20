@@ -590,6 +590,8 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
    {
      SgBasicBlock* body = isSgBasicBlock(SI::deepCopy(fringe_loop->get_body())); // normalized loop has a BB body
      ROSE_ASSERT(body);
+
+
      std::vector<SgVarRefExp*> refs = SI::querySubTree<SgVarRefExp> (body, V_SgVarRefExp);
      for (std::vector<SgVarRefExp*>::iterator iter = refs.begin(); iter !=refs.end(); iter++)
      {
@@ -610,7 +612,97 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
      }
      // copy body to loop body, this should be a better choice
      // to avoid redefinition of variables after unrollandjaming (new scope is introduced to avoid this)
-     SI::appendStatement(body,isSgBasicBlock(orig_body));
+     //
+     // Thiago 10/19/2017 Jam algorithm.
+     // Assuming that we only add the statements unrolled to BasicBlocks. 
+     // Go through the basic blocks. And compare the two ASTs. Ast one  is a copy of the original (this is case is a copy of the fringe loop)
+     // but with the variables changed accordingly to the unroll factor.
+     // Ast two is the one that is being added the new statements copies. They must have 
+     // the same number of basic blocks. As both are traversed the new statements are added to Ast 2. 
+     //
+     typedef Rose_STL_Container<SgNode *> NodeList_t;
+     NodeList_t raw_list_fring = NodeQuery::querySubTree (body, V_SgBasicBlock);
+     NodeList_t raw_list_orig = NodeQuery::querySubTree (orig_body, V_SgBasicBlock);
+     for (NodeList_t::iterator it = raw_list_fring.begin(),  it_o = raw_list_orig.begin();
+             it != raw_list_fring.end() && it_o != raw_list_orig.end(); ++it , ++it_o)
+     {
+
+         SgBasicBlock * bb = isSgBasicBlock(*it);
+         SgBasicBlock * bb_o = isSgBasicBlock(*it_o);
+         cout << " i " << i << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
+         SgStatementPtrList & stmts = bb->get_statements();    
+         SgStatementPtrList & stmts_o = bb_o->get_statements();    
+         SgStatementPtrList::iterator st_it_o = stmts_o.begin();
+         vector<SgStatementPtrList::iterator> posItVec; // Save the position to add the expr
+         vector<SgExprStatement *> exprStmtVec; //Save expr to add 
+
+         //Save the places where the statements should be added on current BasicBlock.
+         for(SgStatementPtrList::iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
+
+             // Check if the 
+             if(st_it_o == stmts_o.end())
+             {     		
+                cerr<<"Error in loopUnrollAndJaming, the corresponding stmt on the dest AST does not exist. Something is weird!"<<endl;
+		return false;
+             }
+
+             cout << " i " << i << " list stmt: " << (*st_it)->class_name() << " " << (*st_it_o)->class_name();
+             if(isSgExprStatement(*st_it))
+             {
+                st_it_o+=i-1; //position of last exprStmt so add after
+                posItVec.push_back(st_it_o);
+                exprStmtVec.push_back(isSgExprStatement(*st_it));
+                cout << " add " << *st_it << " after " << *st_it_o;
+             } else 
+             {  
+                st_it_o += 1;
+             }
+             cout << endl;
+         }
+         for(size_t p = 0; p < exprStmtVec.size() ; p++) {
+              SI::removeStatement(isSgStatement(exprStmtVec[p]));
+              //SI::insertStatementBefore(exprStmtVec[p], *(posItVec[p]));
+              SI::insertStatementAfter(*(posItVec[p]), exprStmtVec[p]);
+         }
+
+         /* if ((*it) == (*it_o)) {
+              cout << " equal";
+          }else {
+                cout << " diff";
+          }
+          */
+//          cout << endl;
+
+     }
+
+
+     //
+//     typedef Rose_STL_Container<SgNode *> NodeList_t;
+//     NodeList_t raw_list = NodeQuery::querySubTree (body, V_SgStatement);
+//     size_t count = 0;
+     //for (NodeList_t::reverse_iterator i = raw_list.rbegin ();
+//             i != raw_list.rend (); ++i)
+//     for (NodeList_t::iterator it = raw_list.begin();
+//             it != raw_list.end(); ++it)
+//     {
+//     cout << " i " << i << " " << (*it)->class_name() << endl;
+//         if(isSgExprStatement(*it)) {
+ //        if(!isSgBasicBlock(*it)) {
+//         cout << " True " << i << " " << (isSgStatement(*it))->class_name() << endl;
+//             SI::removeStatement(isSgStatement(*it));
+//             SI::appendStatement(isSgStatement(*it), isSgBasicBlock(orig_body));
+//         }
+         // print the class_name
+         // if it is a SgExprStatement append it there
+         // if it is a loop, check if they are equal. All the statements following a nesting of equal loops should be appended. 
+         // it is equal append it in the body.
+//         SI::dumpInfo(isSgStatement(*i));
+//           if() {
+//           (SI::isSgStatement(*i))->unparseToString();
+ //          }
+//     }
+     SI::deepDelete(body);
+//.     SI::appendStatement(body,isSgBasicBlock(orig_body));
     // moveStatementsBetweenBlocks(body,isSgBasicBlock(orig_body));
    }
 
