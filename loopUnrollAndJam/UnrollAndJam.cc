@@ -184,57 +184,58 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* target_loop, siz
   ROSE_ASSERT(isSgBasicBlock(orig_body));
 
    // generate the fringe loop
-   bool needFringe = true;
+   //bool needFringe = true;
    SgForStatement* fringe_loop = SI::deepCopy<SgForStatement>(target_loop);
-   SI::insertStatementAfter(target_loop,fringe_loop);
-   SI::removeStatement(fringe_loop->get_for_init_stmt());
-   fringe_loop->set_for_init_stmt(NULL);
-
-  // _lu_iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;
-  SgExpression* raw_range_exp = SB::buildSubtractOp( SB::buildAddOp(SI::copyExpression(ub),SB::buildIntVal(1)),
-            SI::copyExpression(lb));
-  raw_range_exp->set_need_paren(true);
-  SgExpression* range_d_step_exp = SB::buildDivideOp(raw_range_exp,SI::copyExpression(step));//(ub-lb+1)/step
-  SgExpression* condition_1 = SB::buildEqualityOp(SB::buildModOp(SI::copyExpression(raw_range_exp),SI::copyExpression(step)),SB::buildIntVal(0)); //(ub-lb+1)%step ==0
-
-  SgExpression* iter_count_exp = SB::buildConditionalExp(condition_1,range_d_step_exp, SB::buildAddOp(SI::copyExpression(range_d_step_exp),SB::buildIntVal(1)));
-  // fringe = iteration_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step
-  SgExpression* condition_2 = SB::buildEqualityOp(SB::buildModOp(iter_count_exp, SB::buildIntVal(unrollandjaming_factor)), SB::buildIntVal(0));
-  SgExpression* initor = SB::buildConditionalExp(condition_2, SB::buildIntVal(0), SB::buildMultiplyOp(SB::buildIntVal(unrollandjaming_factor),SI::copyExpression(step)));
-
-   SgScopeStatement* scope = target_loop->get_scope();
-   ROSE_ASSERT(scope != NULL);
-   //TODO use findAvailVarName if multiple operations are performed sequentially. Reference the fortran version.
-   string fringe_name = "_lu_fringe_"+ rose::StringUtility::numberToString(++SI::gensym_counter);
-   SgVariableDeclaration* fringe_decl = SB::buildVariableDeclaration(fringe_name, SB::buildIntType(),SB::buildAssignInitializer(initor), scope);
-   SI::insertStatementBefore(target_loop, fringe_decl);
-   SI::attachComment(fringe_decl, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
-   SI::attachComment(fringe_decl, "fringe = iter_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step");
-
-  // compile-time evaluate to see if index is a constant of value 0
-  // if so, the iteration count can be divided even by the unrollandjaming factor
-  // and no fringe loop is needed
-  // WE have to fold on its parent node to get a possible constant since
-  // constant folding only folds children nodes, not the current node to a constant
-   ConstantFolding::constantFoldingOptimization(fringe_decl,false);
-   SgInitializedName * ivarname = fringe_decl->get_variables().front();
-   ROSE_ASSERT(ivarname != NULL);
-   // points to a new address if constant folding happens
-   SgAssignInitializer * init1 = isSgAssignInitializer(ivarname->get_initializer());
-   if (init1)
-    if (isSgIntVal(init1->get_operand_i()))
-     if (isSgIntVal(init1->get_operand_i())->get_value() == 0)
-       needFringe = false;
-
-  // rewrite loop header ub --> ub -fringe; step --> step *unrollandjaming_factor
    SgBinaryOp* ub_bin_op = isSgBinaryOp(ub->get_parent());
    ROSE_ASSERT(ub_bin_op);
-   if (needFringe)
-     ub_bin_op->set_rhs_operand(SB::buildSubtractOp(SI::copyExpression(ub),SB::buildVarRefExp(fringe_name,scope)));
-   else
+   SgScopeStatement* scope = target_loop->get_scope();
+   ROSE_ASSERT(scope != NULL);
+
+   if(needFringe) {
+       SI::insertStatementAfter(target_loop,fringe_loop);
+       SI::removeStatement(fringe_loop->get_for_init_stmt());
+       fringe_loop->set_for_init_stmt(NULL);
+
+       // _lu_iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;
+       SgExpression* raw_range_exp = SB::buildSubtractOp( SB::buildAddOp(SI::copyExpression(ub),SB::buildIntVal(1)),
+               SI::copyExpression(lb));
+       raw_range_exp->set_need_paren(true);
+       SgExpression* range_d_step_exp = SB::buildDivideOp(raw_range_exp,SI::copyExpression(step));//(ub-lb+1)/step
+       SgExpression* condition_1 = SB::buildEqualityOp(SB::buildModOp(SI::copyExpression(raw_range_exp),SI::copyExpression(step)),SB::buildIntVal(0)); //(ub-lb+1)%step ==0
+
+       SgExpression* iter_count_exp = SB::buildConditionalExp(condition_1,range_d_step_exp, SB::buildAddOp(SI::copyExpression(range_d_step_exp),SB::buildIntVal(1)));
+       // fringe = iteration_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step
+       SgExpression* condition_2 = SB::buildEqualityOp(SB::buildModOp(iter_count_exp, SB::buildIntVal(unrollandjaming_factor)), SB::buildIntVal(0));
+       SgExpression* initor = SB::buildConditionalExp(condition_2, SB::buildIntVal(0), SB::buildMultiplyOp(SB::buildIntVal(unrollandjaming_factor),SI::copyExpression(step)));
+
+       //TODO use findAvailVarName if multiple operations are performed sequentially. Reference the fortran version.
+       string fringe_name = "_lu_fringe_"+ rose::StringUtility::numberToString(++SI::gensym_counter);
+       SgVariableDeclaration* fringe_decl = SB::buildVariableDeclaration(fringe_name, SB::buildIntType(),SB::buildAssignInitializer(initor), scope);
+       SI::insertStatementBefore(target_loop, fringe_decl);
+       SI::attachComment(fringe_decl, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
+       SI::attachComment(fringe_decl, "fringe = iter_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step");
+
+       // compile-time evaluate to see if index is a constant of value 0
+       // if so, the iteration count can be divided even by the unrollandjaming factor
+       // and no fringe loop is needed
+       // WE have to fold on its parent node to get a possible constant since
+       // constant folding only folds children nodes, not the current node to a constant
+       ConstantFolding::constantFoldingOptimization(fringe_decl,false);
+       SgInitializedName * ivarname = fringe_decl->get_variables().front();
+       ROSE_ASSERT(ivarname != NULL);
+       // points to a new address if constant folding happens
+       SgAssignInitializer * init1 = isSgAssignInitializer(ivarname->get_initializer());
+       if (init1)
+           if (isSgIntVal(init1->get_operand_i()))
+               if (isSgIntVal(init1->get_operand_i())->get_value() == 0)
+                   needFringe = false;
+       // rewrite loop header ub --> ub -fringe; step --> step *unrollandjaming_factor
+       ub_bin_op->set_rhs_operand(SB::buildSubtractOp(SI::copyExpression(ub),SB::buildVarRefExp(fringe_name,scope)));
+   }   
+   else //no fringe
    {
      ub_bin_op->set_rhs_operand(SI::copyExpression(ub));
-     SI::removeStatement(fringe_decl);
+//     SI::removeStatement(fringe_decl);
    }
 
    SgBinaryOp* step_bin_op = isSgBinaryOp(step->get_parent());
@@ -631,15 +632,11 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
 
          SgBasicBlock * bb = isSgBasicBlock(*it);
          SgBasicBlock * bb_o = isSgBasicBlock(*it_o);
-         cout << "== i " << i << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
+//         cout << "== i " << i << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
          //SgStatementPtrList & stmts = bb->get_statements();    
-         const SgStatementPtrList & stmts = bb->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST.  
+         const SgStatementPtrList & stmts = bb->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST. If I add statement to the scope it does show up on this list.
          const SgStatementPtrList & stmts_out = bb_o->generateStatementList();    
-         //SgStatementPtrList::iterator st_it_o = stmts_o.begin();
-         //SgStatementPtrList::reverse_iterator st_it_o = stmts_o.rbegin(); //get the last item on the list
-         //vector<SgStatementPtrList::iterator> posItVec; // Save the position to add the expr
-         //vector<SgExprStatement *> exprStmtVec; //Save expr to add 
-
+/*
          for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
                 cout << " ast in " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
          }
@@ -649,7 +646,8 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
          }
         SgStatement * last_out = bb_o->lastStatement();
         cout << " last out " << last_out << " "<< last_out->class_name() << " " << endl;
-        SgStatementPtrList::const_iterator st_it_out = stmts_out.begin(); 
+*/
+         SgStatementPtrList::const_iterator st_it_out = stmts_out.begin(); 
 
          for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
 
@@ -672,39 +670,6 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
              }
              cout << " end list" << endl;
          }
-
-#if 0
-         size_t stmt_pos = 0;
-         //Save the places where the statements should be added on current BasicBlock.
-         for(SgStatementPtrList::iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
-
-             // Check if the 
-             if(st_it_o == stmts_o.end())
-             {     		
-                cerr<<"Error in loopUnrollAndJaming, the corresponding stmt on the dest AST does not exist. Something is weird!"<<endl;
-		return false;
-             }
-
-             cout << " i " << i << " list stmt: " << (*st_it)->class_name() << " " << (*st_it_o)->class_name();
-             if(isSgExprStatement(*st_it))
-             {
-                st_it_o+=i; //position of last exprStmt so add after
-                posItVec.push_back(st_it_o-1);
-                exprStmtVec.push_back(isSgExprStatement(*st_it));
-                stmt_pos += i;
-                cout << " add " << *st_it << " after " << *(st_it_o-1) << " stmt_pos " << stmt_pos;
-             } else 
-             {  
-                st_it_o += 1;
-             }
-             cout << endl;
-         }
-         for(size_t p = 0; p < exprStmtVec.size() ; p++) {
-              SI::removeStatement(isSgStatement(exprStmtVec[p]));
-              //SI::insertStatementBefore(exprStmtVec[p], *(posItVec[p]));
-              SI::insertStatementAfter(*(posItVec[p]), exprStmtVec[p]);
-         }
-#endif
      }
 
      SI::deepDelete(body);
