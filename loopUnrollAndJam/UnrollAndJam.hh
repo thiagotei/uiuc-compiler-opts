@@ -48,6 +48,7 @@ namespace ICE
 		bool loopUnrollAndJaming(SgFortranDo* target_loop, 
 				   size_t unrollandjaming_factor);
 
+                bool jamming(SgBasicBlock *& body, SgBasicBlock * orig_bodyi, size_t unroll_factor);
 
 		//bool loopUnrolling(SgForStatement * target_loop, size_t unrollandjaming_factor);	
 
