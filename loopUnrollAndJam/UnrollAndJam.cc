@@ -385,8 +385,9 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
    ROSE_ASSERT(scope);
 
    // generate the fringe loop
-   bool needFringe = true;
+//   bool needFringe = true;
    SgFortranDo* fringe_loop = SI::deepCopy<SgFortranDo>(target_loop);
+   if(needFringe) {
    SI::insertStatementAfter(target_loop,fringe_loop);
 
  ////  SI::replaceExpression(fringe_loop->get_initialization(), NULL, false);
@@ -473,6 +474,7 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
 
    SI::insertStatementBefore(target_loop, if_fringe);
    SI::attachComment(if_fringe, "fringe = iter_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step");
+   }
 
 //////////////
    // Declare iter_cout var
@@ -614,7 +616,7 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
      // to avoid redefinition of variables after unrollandjaming (new scope is introduced to avoid this)
      //
      // Thiago 10/19/2017 Jam algorithm.
-     // Assuming that we only add the statements unrolled to BasicBlocks. 
+     // Assuming that we only add the SgExprStatments unrolled to BasicBlocks. 
      // Go through the basic blocks. And compare the two ASTs. Ast one  is a copy of the original (this is case is a copy of the fringe loop)
      // but with the variables changed accordingly to the unroll factor.
      // Ast two is the one that is being added the new statements copies. They must have 
@@ -629,13 +631,62 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
 
          SgBasicBlock * bb = isSgBasicBlock(*it);
          SgBasicBlock * bb_o = isSgBasicBlock(*it_o);
-         cout << " i " << i << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
-         SgStatementPtrList & stmts = bb->get_statements();    
+         cout << "== i " << i << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
+         //SgStatementPtrList & stmts = bb->get_statements();    
+         const SgStatementPtrList & stmts = bb->generateStatementList();    
          SgStatementPtrList & stmts_o = bb_o->get_statements();    
-         SgStatementPtrList::iterator st_it_o = stmts_o.begin();
+         //SgStatementPtrList::iterator st_it_o = stmts_o.begin();
+         //SgStatementPtrList::reverse_iterator st_it_o = stmts_o.rbegin(); //get the last item on the list
          vector<SgStatementPtrList::iterator> posItVec; // Save the position to add the expr
          vector<SgExprStatement *> exprStmtVec; //Save expr to add 
 
+         for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
+                cout << " ast in " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
+         }
+             
+         for(SgStatementPtrList::iterator st_it = stmts_o.begin(); st_it != stmts_o.end(); st_it++) {
+                cout << " ast out " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
+         }
+        SgStatement * last_out = bb_o->lastStatement();
+        cout << " last out " << last_out << " "<< last_out->class_name() << " " << endl;
+//        SI::insertStatementListAfter(last_out, stmts);
+
+         for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
+             if(isSgExprStatement(*st_it)) {
+                cout << " copy out " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
+               SI::removeStatement(isSgStatement(*st_it));
+                SI::insertStatementAfter(last_out, *st_it);
+             }
+             cout << " end list" << endl;
+         }
+#if 0
+         SgStatement* prev_stmt = NULL;
+         for(SgStatementPtrList::iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
+             cout << " i " << i << " copy: " << (*st_it)->class_name() << " " << *st_it << " orig: " << (*st_it_o)->class_name() << " " << *st_it_o<< " prev " << prev_stmt << endl;
+             if(isSgExprStatement(*st_it)) {
+                 //SI::removeStatement(*st_it);
+                 if(st_it == stmts.begin() )     
+                 {
+                     if (st_it_o == stmts_o.rend()) //if bb is empty
+                     {
+                         SI::prependStatement(*st_it, bb_o);
+                     } else
+                     {
+                         cout << "insert after begin" << endl;
+
+                         SI::insertStatementAfter(*st_it_o, *st_it);
+                     }
+                 } else 
+                 {
+                     cout << "insert after prev_stmt" << endl;
+                     SI::insertStatementAfter(prev_stmt, *st_it);
+                 }
+             }
+             prev_stmt = *st_it;
+         }
+#endif
+#if 0
+         size_t stmt_pos = 0;
          //Save the places where the statements should be added on current BasicBlock.
          for(SgStatementPtrList::iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
 
@@ -649,10 +700,11 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
              cout << " i " << i << " list stmt: " << (*st_it)->class_name() << " " << (*st_it_o)->class_name();
              if(isSgExprStatement(*st_it))
              {
-                st_it_o+=i-1; //position of last exprStmt so add after
-                posItVec.push_back(st_it_o);
+                st_it_o+=i; //position of last exprStmt so add after
+                posItVec.push_back(st_it_o-1);
                 exprStmtVec.push_back(isSgExprStatement(*st_it));
-                cout << " add " << *st_it << " after " << *st_it_o;
+                stmt_pos += i;
+                cout << " add " << *st_it << " after " << *(st_it_o-1) << " stmt_pos " << stmt_pos;
              } else 
              {  
                 st_it_o += 1;
@@ -664,46 +716,10 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
               //SI::insertStatementBefore(exprStmtVec[p], *(posItVec[p]));
               SI::insertStatementAfter(*(posItVec[p]), exprStmtVec[p]);
          }
-
-         /* if ((*it) == (*it_o)) {
-              cout << " equal";
-          }else {
-                cout << " diff";
-          }
-          */
-//          cout << endl;
-
+#endif
      }
 
-
-     //
-//     typedef Rose_STL_Container<SgNode *> NodeList_t;
-//     NodeList_t raw_list = NodeQuery::querySubTree (body, V_SgStatement);
-//     size_t count = 0;
-     //for (NodeList_t::reverse_iterator i = raw_list.rbegin ();
-//             i != raw_list.rend (); ++i)
-//     for (NodeList_t::iterator it = raw_list.begin();
-//             it != raw_list.end(); ++it)
-//     {
-//     cout << " i " << i << " " << (*it)->class_name() << endl;
-//         if(isSgExprStatement(*it)) {
- //        if(!isSgBasicBlock(*it)) {
-//         cout << " True " << i << " " << (isSgStatement(*it))->class_name() << endl;
-//             SI::removeStatement(isSgStatement(*it));
-//             SI::appendStatement(isSgStatement(*it), isSgBasicBlock(orig_body));
-//         }
-         // print the class_name
-         // if it is a SgExprStatement append it there
-         // if it is a loop, check if they are equal. All the statements following a nesting of equal loops should be appended. 
-         // it is equal append it in the body.
-//         SI::dumpInfo(isSgStatement(*i));
-//           if() {
-//           (SI::isSgStatement(*i))->unparseToString();
- //          }
-//     }
      SI::deepDelete(body);
-//.     SI::appendStatement(body,isSgBasicBlock(orig_body));
-    // moveStatementsBetweenBlocks(body,isSgBasicBlock(orig_body));
    }
 
     SI::replaceExpression( step, SB::buildMultiplyOp(SI::copyExpression(step),SB::buildIntVal(unrollandjaming_factor)));
@@ -729,6 +745,11 @@ void ICE::UnrollAndJamUIUC::commandLineProcessing(std::vector<std::string> &argv
     enable_debug= true;
   }
 
+  if (CommandlineProcessing::isOption (argvList,"-rose:unrollandjam:","no_fringe",true))
+  {
+    cout<<"No generating fringe code...! Dangerous!"<<endl;
+    needFringe = false;
+  }
 /*  if (CommandlineProcessing::isOptionWithParameter(argvList,"-rose:tiling:","target_level", target_level, true))
   {	
     cout<<"Target level is " << target_level << endl;	
@@ -748,6 +769,7 @@ void ICE::UnrollAndJamUIUC::commandLineProcessing(std::vector<std::string> &argv
     cout<<"Usage: loopUnrollAndJam [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
     cout<<"\t-rose:unrollandjam:enable_debug                   run tiling in a debugging mode"<<endl;
+    cout<<"\t-rose:unrollandjam:no_fringe                      no fringe"<<endl;
     cout <<"---------------------------------------------------------------"<<endl;
   }
 }

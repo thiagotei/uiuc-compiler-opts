@@ -25,6 +25,7 @@ namespace ICE
 	namespace UnrollAndJamUIUC
 	{
 		bool enable_debug = false;
+                bool needFringe = true;
 		static const std::string PRAGMA_NAME("uiuc_unrollandjam");
 
  		void commandLineProcessing(std::vector<std::string> &argvList); 
