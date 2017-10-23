@@ -614,64 +614,7 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
      }
      // copy body to loop body, this should be a better choice
      // to avoid redefinition of variables after unrollandjaming (new scope is introduced to avoid this)
-     //
-     // Thiago 10/19/2017 Jam algorithm.
-     // Assuming that we only add the SgExprStatments unrolled to BasicBlocks. 
-     // Go through the basic blocks. And compare the two ASTs. Ast one  is a copy of the original (this is case is a copy of the fringe loop)
-     // but with the variables changed accordingly to the unroll factor.
-     // Ast two is the one that is being added the new statements copies. They must have 
-     // the same number of basic blocks. As both are traversed the new statements are added to Ast 2. 
-     //
-     typedef Rose_STL_Container<SgNode *> NodeList_t;
-     NodeList_t raw_list_fring = NodeQuery::querySubTree (body, V_SgBasicBlock);
-     NodeList_t raw_list_orig = NodeQuery::querySubTree (orig_body, V_SgBasicBlock);
-     for (NodeList_t::iterator it = raw_list_fring.begin(),  it_o = raw_list_orig.begin();
-             it != raw_list_fring.end() && it_o != raw_list_orig.end(); ++it , ++it_o)
-     {
-
-         SgBasicBlock * bb = isSgBasicBlock(*it);
-         SgBasicBlock * bb_o = isSgBasicBlock(*it_o);
-//         cout << "== i " << i << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
-         //SgStatementPtrList & stmts = bb->get_statements();    
-         const SgStatementPtrList & stmts = bb->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST. If I add statement to the scope it does show up on this list.
-         const SgStatementPtrList & stmts_out = bb_o->generateStatementList();    
-/*
-         for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
-                cout << " ast in " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
-         }
-             
-         for(SgStatementPtrList::const_iterator st_it = stmts_out.begin(); st_it != stmts_out.end(); st_it++) {
-                cout << " ast out " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
-         }
-        SgStatement * last_out = bb_o->lastStatement();
-        cout << " last out " << last_out << " "<< last_out->class_name() << " " << endl;
-*/
-         SgStatementPtrList::const_iterator st_it_out = stmts_out.begin(); 
-
-         for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
-
-             if(st_it_out == stmts_out.end())
-             {     		
-                cerr<<"Error in loopUnrollAndJaming, the corresponding stmt on the dest AST does not exist. Something is weird!"<<endl;
-		return false;
-             }
-
-             if(isSgExprStatement(*st_it)) {
-                cout << " copy out " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
-                 st_it_out += i;
-                 SI::removeStatement(isSgStatement(*st_it));
-                 //SI::insertStatementAfter(last_out, *st_it);
-                 SI::insertStatementAfter(*(st_it_out-1), *st_it);
-             }
-             else 
-             {
-                 st_it_out++; 
-             }
-             cout << " end list" << endl;
-         }
-     }
-
-     SI::deepDelete(body);
+     jamming(body, isSgBasicBlock(orig_body), i); 
    }
 
     SI::replaceExpression( step, SB::buildMultiplyOp(SI::copyExpression(step),SB::buildIntVal(unrollandjaming_factor)));
