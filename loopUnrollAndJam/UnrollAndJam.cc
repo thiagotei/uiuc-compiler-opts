@@ -633,58 +633,46 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
          SgBasicBlock * bb_o = isSgBasicBlock(*it_o);
          cout << "== i " << i << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
          //SgStatementPtrList & stmts = bb->get_statements();    
-         const SgStatementPtrList & stmts = bb->generateStatementList();    
-         SgStatementPtrList & stmts_o = bb_o->get_statements();    
+         const SgStatementPtrList & stmts = bb->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST.  
+         const SgStatementPtrList & stmts_out = bb_o->generateStatementList();    
          //SgStatementPtrList::iterator st_it_o = stmts_o.begin();
          //SgStatementPtrList::reverse_iterator st_it_o = stmts_o.rbegin(); //get the last item on the list
-         vector<SgStatementPtrList::iterator> posItVec; // Save the position to add the expr
-         vector<SgExprStatement *> exprStmtVec; //Save expr to add 
+         //vector<SgStatementPtrList::iterator> posItVec; // Save the position to add the expr
+         //vector<SgExprStatement *> exprStmtVec; //Save expr to add 
 
          for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
                 cout << " ast in " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
          }
              
-         for(SgStatementPtrList::iterator st_it = stmts_o.begin(); st_it != stmts_o.end(); st_it++) {
+         for(SgStatementPtrList::const_iterator st_it = stmts_out.begin(); st_it != stmts_out.end(); st_it++) {
                 cout << " ast out " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
          }
         SgStatement * last_out = bb_o->lastStatement();
         cout << " last out " << last_out << " "<< last_out->class_name() << " " << endl;
-//        SI::insertStatementListAfter(last_out, stmts);
+        SgStatementPtrList::const_iterator st_it_out = stmts_out.begin(); 
 
          for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
+
+             if(st_it_out == stmts_out.end())
+             {     		
+                cerr<<"Error in loopUnrollAndJaming, the corresponding stmt on the dest AST does not exist. Something is weird!"<<endl;
+		return false;
+             }
+
              if(isSgExprStatement(*st_it)) {
                 cout << " copy out " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
-               SI::removeStatement(isSgStatement(*st_it));
-                SI::insertStatementAfter(last_out, *st_it);
+                 st_it_out += i;
+                 SI::removeStatement(isSgStatement(*st_it));
+                 //SI::insertStatementAfter(last_out, *st_it);
+                 SI::insertStatementAfter(*(st_it_out-1), *st_it);
+             }
+             else 
+             {
+                 st_it_out++; 
              }
              cout << " end list" << endl;
          }
-#if 0
-         SgStatement* prev_stmt = NULL;
-         for(SgStatementPtrList::iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
-             cout << " i " << i << " copy: " << (*st_it)->class_name() << " " << *st_it << " orig: " << (*st_it_o)->class_name() << " " << *st_it_o<< " prev " << prev_stmt << endl;
-             if(isSgExprStatement(*st_it)) {
-                 //SI::removeStatement(*st_it);
-                 if(st_it == stmts.begin() )     
-                 {
-                     if (st_it_o == stmts_o.rend()) //if bb is empty
-                     {
-                         SI::prependStatement(*st_it, bb_o);
-                     } else
-                     {
-                         cout << "insert after begin" << endl;
 
-                         SI::insertStatementAfter(*st_it_o, *st_it);
-                     }
-                 } else 
-                 {
-                     cout << "insert after prev_stmt" << endl;
-                     SI::insertStatementAfter(prev_stmt, *st_it);
-                 }
-             }
-             prev_stmt = *st_it;
-         }
-#endif
 #if 0
          size_t stmt_pos = 0;
          //Save the places where the statements should be added on current BasicBlock.
