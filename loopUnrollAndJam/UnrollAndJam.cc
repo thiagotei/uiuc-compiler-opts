@@ -208,8 +208,13 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* target_loop, siz
        SgExpression* condition_2 = SB::buildEqualityOp(SB::buildModOp(iter_count_exp, SB::buildIntVal(unrollandjaming_factor)), SB::buildIntVal(0));
        SgExpression* initor = SB::buildConditionalExp(condition_2, SB::buildIntVal(0), SB::buildMultiplyOp(SB::buildIntVal(unrollandjaming_factor),SI::copyExpression(step)));
 
-       //TODO use findAvailVarName if multiple operations are performed sequentially. Reference the fortran version.
-       string fringe_name = "_lu_fringe_"+ rose::StringUtility::numberToString(++SI::gensym_counter);
+       SgFunctionDefinition* funcDef = SI::getEnclosingFunctionDefinition(target_loop);
+       ROSE_ASSERT(funcDef);
+       SgBasicBlock* funcBody = funcDef->get_body();
+       ROSE_ASSERT(funcBody);
+
+       //string fringe_name = "_lu_fringe_"+ rose::StringUtility::numberToString(++SI::gensym_counter);
+       string fringe_name = SIUI::findAvailVarName("_lu_fringe_"+ivar->get_name().getString()+"_", funcBody);
        SgVariableDeclaration* fringe_decl = SB::buildVariableDeclaration(fringe_name, SB::buildIntType(),SB::buildAssignInitializer(initor), scope);
        SI::insertStatementBefore(target_loop, fringe_decl);
        SI::attachComment(fringe_decl, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
