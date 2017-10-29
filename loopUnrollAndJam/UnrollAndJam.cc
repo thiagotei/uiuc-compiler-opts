@@ -226,19 +226,30 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* target_loop, siz
        SgVariableDeclaration* fringe_decl = SB::buildVariableDeclaration(fringe_name, SB::buildIntType(), NULL, scope);
        SI::insertStatementAfterLastDeclaration(fringe_decl, funcBody->get_scope());
 
+        SgExprStatement* fringe_assign = SB::buildAssignStatement(
+			       SB::buildVarRefExp(fringe_name, scope),
+                               //SB::buildAssignInitializer(initor)
+                               initor
+        		       );
+
        // compile-time evaluate to see if index is a constant of value 0
        // if so, the iteration count can be divided even by the unrollandjaming factor
        // and no fringe loop is needed
        // WE have to fold on its parent node to get a possible constant since
        // constant folding only folds children nodes, not the current node to a constant
-       ConstantFolding::constantFoldingOptimization(fringe_decl,false);
-       SgInitializedName * ivarname = fringe_decl->get_variables().front();
-       ROSE_ASSERT(ivarname != NULL);
+       //ConstantFolding::constantFoldingOptimization(fringe_decl,false);
+       ConstantFolding::constantFoldingOptimization(fringe_assign,false);
+//       SgInitializedName * ivarname = fringe_decl->get_variables().front();
+//       ROSE_ASSERT(ivarname != NULL);
        // points to a new address if constant folding happens
-       SgAssignInitializer * init1 = isSgAssignInitializer(ivarname->get_initializer());
-       if (init1)
-           if (isSgIntVal(init1->get_operand_i()))
-               if (isSgIntVal(init1->get_operand_i())->get_value() == 0){
+//       SgAssignInitializer * init1 = isSgAssignInitializer(ivarname->get_initializer());
+//       if (init1)
+//           if (isSgIntVal(init1->get_operand_i()))
+//               if (isSgIntVal(init1->get_operand_i())->get_value() == 0){
+        SgAssignOp* fold_assign = isSgAssignOp(fringe_assign->get_expression());
+       if (fold_assign)
+           if (isSgIntVal(fold_assign->get_rhs_operand()))
+               if (isSgIntVal(fold_assign->get_rhs_operand())->get_value() == 0){
                    needFringe = false;
                    SI::removeStatement(fringe_decl);
                    if(enable_debug)
@@ -253,11 +264,6 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* target_loop, siz
         SI::attachComment(fringe_decl, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
         SI::attachComment(fringe_decl, "fringe = iter_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step");
 
-        SgExprStatement* fringe_assign = SB::buildAssignStatement(
-			       SB::buildVarRefExp(fringe_name, scope),
-                               //SB::buildAssignInitializer(initor)
-                               initor
-        		       );
 
         if (prag != NULL) {
                 SI::insertStatementBefore(prag, fringe_assign);
