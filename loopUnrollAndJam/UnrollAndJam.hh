@@ -34,13 +34,15 @@ namespace ICE
 			      	     vector<int>& pragmainfo);
 		Result unrollandjam(SgStatement * s, 
                               size_t unrollandjaming_factor,
-                              size_t target_level);
+                              size_t target_level,
+                              SgPragmaDeclaration *p);
 		size_t unrollandjamAll(SgProject * project);
 		bool loopUnrollAndJaming(SgForStatement *s, 
         			   size_t unrollandjaming_factor, 
-				   size_t target_level);
+				   size_t target_level,
+                                   SgPragmaDeclaration* p);
                 bool loopUnrollAndJaming(SgForStatement* target_loop, 
-                                size_t unrollandjaming_factor);
+                                size_t unrollandjaming_factor, SgPragmaDeclaration *p);
 
 		bool loopUnrollAndJaming(SgFortranDo* loop_nest, 
 				   size_t unrollandjaming_factor, 

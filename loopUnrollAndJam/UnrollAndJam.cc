@@ -21,6 +21,9 @@ int main(int argc, char ** argv)
 
 size_t ICE::UnrollAndJamUIUC::unrollandjamAll(SgProject * project) 
 {
+//        if(enable_debug) {
+//                generatePDF(*project);
+//        }
 	size_t num_unrollandjamed = 0;	
 	TargetList_t targets;
 	std::vector< std::vector<int> > pragmasinfo;
@@ -74,7 +77,7 @@ ICE::Result ICE::UnrollAndJamUIUC::unrollandjam(SgPragmaDeclaration* prag)
 		cout << endl;
 	}
 	
-	return unrollandjam(s, pragmainfo[0], pragmainfo[1]);
+	return unrollandjam(s, pragmainfo[0], pragmainfo[1], prag);
 }
 
 
@@ -92,33 +95,36 @@ ICE::Result ICE::UnrollAndJamUIUC::unrollandjamFortran(SgStatement* s, vector<in
                 cerr<<"Error in loopUnrollAndJaming, not proper info on the pragma."<<endl;
                 return Result(false);
         }
-	return unrollandjam(s, pragmainfo[0], pragmainfo[1]);
+	return unrollandjam(s, pragmainfo[0], pragmainfo[1], NULL);
 }
 
 
-ICE::Result ICE::UnrollAndJamUIUC::unrollandjam(SgStatement* s, size_t target_level, size_t unrollandjaming_factor) 
+ICE::Result ICE::UnrollAndJamUIUC::unrollandjam(SgStatement* s, size_t target_level, size_t unrollandjaming_factor, SgPragmaDeclaration* prag) 
 {
 	bool r;
 //	SI::dumpInfo(s);
 
+        //Only the first loop require to put stuff before the pragma. This is for C/C++ only.
+        if(target_level != 1) { prag = NULL; }
+
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
-		cout << "[ICE/UnrollAndJamUIUC/tiling2] For loop" << endl;
+		cout << "[ICE/UnrollAndJamUIUC/2] For loop" << endl;
 		//SI::loopUnrollAndJaming(for_loop, unrollandjaming_factor);		
-		r = loopUnrollAndJaming(for_loop, target_level, unrollandjaming_factor);		
+		r = loopUnrollAndJaming(for_loop, target_level, unrollandjaming_factor, prag);		
 	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
-		cout << "[ICE/UnrollAndJamUIUC/tiling2] Do loop" << endl;
+		cout << "[ICE/UnrollAndJamUIUC/2] Do loop" << endl;
 
 		r = loopUnrollAndJaming(do_loop, target_level, unrollandjaming_factor);
 
 	} else {
-		cerr << "[ICE/UnrollAndJamUIUC/tiling2] ERROR! SgStatement not a For neither a Do loop!" << endl;	
+		cerr << "[ICE/UnrollAndJamUIUC/2] ERROR! SgStatement not a For neither a Do loop! " << s->class_name() << endl;	
 		r = false;
 	}
 	
 	return Result(r);
 }
 
-bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* loop_nest, size_t target_level, size_t unrollandjaming_factor) 
+bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* loop_nest, size_t target_level, size_t unrollandjaming_factor, SgPragmaDeclaration* prag) 
 {
 
   ROSE_ASSERT(loop_nest != NULL);
@@ -132,7 +138,8 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* loop_nest, size_
   ROSE_ASSERT(loops.size()>=target_level);
   SgForStatement* target_loop = loops[target_level -1]; // adjust to numbering starting from 0
 
-  loopUnrollAndJaming(target_loop, unrollandjaming_factor);
+
+  loopUnrollAndJaming(target_loop, unrollandjaming_factor, prag);
 
   return true;
 }
@@ -156,7 +163,7 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* loop_nest, size_t t
   return true;
 }
 
-bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* target_loop, size_t unrollandjaming_factor)
+bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* target_loop, size_t unrollandjaming_factor, SgPragmaDeclaration * prag)
 {
   //Handle 0 and 1, which means no unrolling at all
   if (unrollandjaming_factor <= 1)
@@ -182,6 +189,8 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* target_loop, siz
   }
   ROSE_ASSERT(ivar&& lb && ub && step);
   ROSE_ASSERT(isSgBasicBlock(orig_body));
+
+   //TODO if the parent of the target loop is pragma
 
    // generate the fringe loop
    //bool needFringe = true;
@@ -213,12 +222,9 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* target_loop, siz
        SgBasicBlock* funcBody = funcDef->get_body();
        ROSE_ASSERT(funcBody);
 
-       //string fringe_name = "_lu_fringe_"+ rose::StringUtility::numberToString(++SI::gensym_counter);
        string fringe_name = SIUI::findAvailVarName("_lu_fringe_"+ivar->get_name().getString()+"_", funcBody);
-       SgVariableDeclaration* fringe_decl = SB::buildVariableDeclaration(fringe_name, SB::buildIntType(),SB::buildAssignInitializer(initor), scope);
-       SI::insertStatementBefore(target_loop, fringe_decl);
-       SI::attachComment(fringe_decl, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
-       SI::attachComment(fringe_decl, "fringe = iter_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step");
+       SgVariableDeclaration* fringe_decl = SB::buildVariableDeclaration(fringe_name, SB::buildIntType(), NULL, scope);
+       SI::insertStatementAfterLastDeclaration(fringe_decl, funcBody->get_scope());
 
        // compile-time evaluate to see if index is a constant of value 0
        // if so, the iteration count can be divided even by the unrollandjaming factor
@@ -232,10 +238,34 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* target_loop, siz
        SgAssignInitializer * init1 = isSgAssignInitializer(ivarname->get_initializer());
        if (init1)
            if (isSgIntVal(init1->get_operand_i()))
-               if (isSgIntVal(init1->get_operand_i())->get_value() == 0)
+               if (isSgIntVal(init1->get_operand_i())->get_value() == 0){
                    needFringe = false;
-       // rewrite loop header ub --> ub -fringe; step --> step *unrollandjaming_factor
-       ub_bin_op->set_rhs_operand(SB::buildSubtractOp(SI::copyExpression(ub),SB::buildVarRefExp(fringe_name,scope)));
+                   SI::removeStatement(fringe_decl);
+                   if(enable_debug)
+                   {
+                       cout << "ConstantFolding removed the need for a fringe." << endl;
+                   }
+               }
+       if(needFringe) //check it again after constant folding
+       {
+         // rewrite loop header ub --> ub -fringe; step --> step *unrollandjaming_factor
+        ub_bin_op->set_rhs_operand(SB::buildSubtractOp(SI::copyExpression(ub),SB::buildVarRefExp(fringe_name,scope)));
+        SI::attachComment(fringe_decl, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
+        SI::attachComment(fringe_decl, "fringe = iter_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step");
+
+        SgExprStatement* fringe_assign = SB::buildAssignStatement(
+			       SB::buildVarRefExp(fringe_name, scope),
+                               //SB::buildAssignInitializer(initor)
+                               initor
+        		       );
+
+        if (prag != NULL) {
+                SI::insertStatementBefore(prag, fringe_assign);
+        } else {
+                SI::insertStatementBefore(target_loop, fringe_assign);
+        }
+                      
+       }
    }   
    else //no fringe
    {
@@ -443,7 +473,8 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
 				false_1
 			      ));
 
-   SI::insertStatementBefore(target_loop, if_iter_count);
+
+   SI::insertStatementBefore(target_loop, if_iter_count, false);
    SI::attachComment(if_iter_count, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
 
   // fringe = iteration_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step
@@ -477,7 +508,7 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
 				false_2
 			      ));
 
-   SI::insertStatementBefore(target_loop, if_fringe);
+   SI::insertStatementBefore(target_loop, if_fringe, false);
    SI::attachComment(if_fringe, "fringe = iter_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step");
    }
 
@@ -554,6 +585,7 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
    {
      //del ub_bin_op->set_rhs_operand(SI::copyExpression(ub));
      SI::removeStatement(fringe_var_decl);
+     SI::removeStatement(iter_var_decl);
    }
 
    //del SgBinaryOp* step_bin_op = isSgBinaryOp(step->get_parent());
@@ -651,13 +683,16 @@ bool ICE::UnrollAndJamUIUC::jamming(SgBasicBlock *& body, SgBasicBlock * orig_bo
      typedef Rose_STL_Container<SgNode *> NodeList_t;
      NodeList_t raw_list_fring = NodeQuery::querySubTree (body, V_SgBasicBlock);
      NodeList_t raw_list_orig = NodeQuery::querySubTree (orig_body, V_SgBasicBlock);
+     cout << "raw_list fring " << raw_list_fring.size() << " raw_list_orig "  << raw_list_fring.size() << endl;
      for (NodeList_t::iterator it = raw_list_fring.begin(),  it_o = raw_list_orig.begin();
              it != raw_list_fring.end() && it_o != raw_list_orig.end(); ++it , ++it_o)
      {
 
          SgBasicBlock * bb = isSgBasicBlock(*it);
          SgBasicBlock * bb_o = isSgBasicBlock(*it_o);
-//         cout << "== i " << i << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
+         if(enable_debug) {
+            cout << "== factor " << unroll_factor << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
+         }
          //SgStatementPtrList & stmts = bb->get_statements();    
          const SgStatementPtrList & stmts = bb->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST. If I add statement to the scope it does show up on this list.
          const SgStatementPtrList & stmts_out = bb_o->generateStatementList();    
@@ -693,7 +728,9 @@ bool ICE::UnrollAndJamUIUC::jamming(SgBasicBlock *& body, SgBasicBlock * orig_bo
              {
                  st_it_out++; 
              }
-             cout << " end list" << endl;
+             if(enable_debug) {
+                    cout << (*st_it)->class_name()  << " end list" << endl;
+             }
          }
      }
 
@@ -731,7 +768,7 @@ void ICE::UnrollAndJamUIUC::commandLineProcessing(std::vector<std::string> &argv
     cout<<"UIUC UnrollAndJam-specific options"<<endl;
     cout<<"Usage: loopUnrollAndJam [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
-    cout<<"\t-rose:unrollandjam:enable_debug                   run tiling in a debugging mode"<<endl;
+    cout<<"\t-rose:unrollandjam:enable_debug                   run in a debugging mode"<<endl;
     cout<<"\t-rose:unrollandjam:no_fringe                      no fringe"<<endl;
     cout <<"---------------------------------------------------------------"<<endl;
   }
