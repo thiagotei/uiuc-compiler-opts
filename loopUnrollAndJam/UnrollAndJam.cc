@@ -487,7 +487,7 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgFortranDo* target_loop, size_t
      }
      // copy body to loop body, this should be a better choice
      // to avoid redefinition of variables after unrollandjaming (new scope is introduced to avoid this)
-     SIUI::jamming(body, isSgBasicBlock(orig_body), i, enable_debug); 
+     SIUI::jamming(body, isSgBasicBlock(orig_body), ivar->get_symbol_from_symbol_table(), i, enable_debug); 
    }
 
     SI::replaceExpression( step, SB::buildMultiplyOp(SI::copyExpression(step),SB::buildIntVal(unrollandjaming_factor)));

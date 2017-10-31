@@ -360,7 +360,8 @@ bool ICE::SageInterfaceUIUC::loopBlocking(SgFortranDo* loopNest, size_t targetLe
   return true;
 }
 
-bool ICE::SageInterfaceUIUC::jamming(SgBasicBlock *& body, SgBasicBlock * orig_body, size_t unroll_factor, const bool enable_debug) 
+bool ICE::SageInterfaceUIUC::jamming(SgBasicBlock *& body, SgBasicBlock * orig_body, SgSymbol *varsym,  
+        size_t unroll_factor, const bool enable_debug) 
 {
      // copy body to loop body, this should be a better choice
      // to avoid redefinition of variables after unrollandjaming (new scope is introduced to avoid this)
@@ -409,11 +410,13 @@ bool ICE::SageInterfaceUIUC::jamming(SgBasicBlock *& body, SgBasicBlock * orig_b
 		return false;
              }
 
-             if(isSgExprStatement(*st_it)) {
+             //try find reference to loop ind in the statment. If not find not reproduce it.
+             bool found_ivar = foundVar((*st_it), varsym );
+
+             if(isSgExprStatement(*st_it) && found_ivar) {
                 //cout << " copy out " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
                  st_it_out += unroll_factor;
                  SI::removeStatement(isSgStatement(*st_it));
-                 //SI::insertStatementAfter(last_out, *st_it);
                  SI::insertStatementAfter(*(st_it_out-1), *st_it);
              }
              else 
@@ -585,21 +588,36 @@ bool ICE::SageInterfaceUIUC::loopUnrollAndJaming(SgForStatement* target_loop,
      // copy body to loop body, this should be a better choice
      // to avoid redefinition of variables after unrolling (new scope is introduced to avoid this)
      if(jam) {//used for 
-        jamming(body, isSgBasicBlock(orig_body), i, enable_debug); 
+
+        jamming(body, isSgBasicBlock(orig_body), ivar->get_symbol_from_symbol_table(), i, enable_debug); 
 
      } else {
 
          const SgStatementPtrList & stmts = body->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST. If I add statement to the scope it does show up on this list.
          for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
-             cout << i << " type of stmt " << (*st_it)->class_name() << endl;
-
-             SgStatement * last_out = isSgScopeStatement(orig_body)->lastStatement();
-             ROSE_ASSERT(last_out);
-             SI::removeStatement(isSgStatement(*st_it));
-             SI::insertStatementAfter(last_out, *st_it);
+             //cout << i << " type of stmt " << (*st_it)->class_name() << endl;
+               
+             bool found_ivar = foundVar((*st_it), ivar->get_symbol_from_symbol_table());
+             //try find reference to loop ind in the statment. If not find not reproduce it.
+/*             std::vector<SgVarRefExp*> refs = SI::querySubTree<SgVarRefExp> ((*st_it), V_SgVarRefExp);
+             for (std::vector<SgVarRefExp*>::iterator iter = refs.begin(); iter !=refs.end(); iter++)
+             {
+                 SgVarRefExp* refexp = *iter;
+                 if (refexp->get_symbol()==ivar->get_symbol_from_symbol_table()) {
+                       found_ivar = true;
+                        cout << i<<" Found var in the stmt" << endl;
+                       break;
+                 }
+             }
+*/
+             if(found_ivar) {
+                 SgStatement * last_out = isSgScopeStatement(orig_body)->lastStatement();
+                 ROSE_ASSERT(last_out);
+                 SI::removeStatement(isSgStatement(*st_it));
+                 SI::insertStatementAfter(last_out, *st_it);
+             }
          }
      }
-     
    }
 
    // remove the fringe loop if not needed finally
@@ -612,6 +630,21 @@ bool ICE::SageInterfaceUIUC::loopUnrollAndJaming(SgForStatement* target_loop,
    //ConstantFolding::constantFoldingOptimization(getProject(),false);
 
   return true;
+}
+
+bool ICE::SageInterfaceUIUC::foundVar(SgNode * node, SgSymbol * varsym)
+{
+    //try find reference to loop ind in the statment. If not find not reproduce it.
+    std::vector<SgVarRefExp*> refs = SI::querySubTree<SgVarRefExp> (node, V_SgVarRefExp);
+    for (std::vector<SgVarRefExp*>::iterator iter = refs.begin(); iter !=refs.end(); iter++)
+    {
+        SgVarRefExp* refexp = *iter;
+        if (refexp->get_symbol()==varsym) {
+            cout <<" Found var in the stmt" << endl;
+            return true;
+        }
+    }
+    return false;
 }
 
 //Try find a name that is not a variabel already existing in parent scopes.
