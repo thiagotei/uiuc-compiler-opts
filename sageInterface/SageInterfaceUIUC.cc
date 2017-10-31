@@ -360,6 +360,241 @@ bool ICE::SageInterfaceUIUC::loopBlocking(SgFortranDo* loopNest, size_t targetLe
   return true;
 }
 
+bool ICE::SageInterfaceUIUC::jamming(SgBasicBlock *& body, SgBasicBlock * orig_body, size_t unroll_factor, const bool enable_debug) 
+{
+     // copy body to loop body, this should be a better choice
+     // to avoid redefinition of variables after unrollandjaming (new scope is introduced to avoid this)
+     //
+     // Thiago 10/19/2017 Jam algorithm.
+     // Assuming that we only add the SgExprStatments unrolled to BasicBlocks. 
+     // Go through the basic blocks. And compare the two ASTs. Ast one  is a copy of the original (this is case is a copy of the fringe loop)
+     // but with the variables changed accordingly to the unroll factor.
+     // Ast two is the one that is being added the new statements copies. They must have 
+     // the same number of basic blocks. As both are traversed the new statements are added to Ast 2. 
+     //
+     typedef Rose_STL_Container<SgNode *> NodeList_t;
+     NodeList_t raw_list_fring = NodeQuery::querySubTree (body, V_SgBasicBlock);
+     NodeList_t raw_list_orig = NodeQuery::querySubTree (orig_body, V_SgBasicBlock);
+     //cout << "raw_list fring " << raw_list_fring.size() << " raw_list_orig "  << raw_list_fring.size() << endl;
+     for (NodeList_t::iterator it = raw_list_fring.begin(),  it_o = raw_list_orig.begin();
+             it != raw_list_fring.end() && it_o != raw_list_orig.end(); ++it , ++it_o)
+     {
+
+         SgBasicBlock * bb = isSgBasicBlock(*it);
+         SgBasicBlock * bb_o = isSgBasicBlock(*it_o);
+         if(enable_debug) {
+            cout << "== factor " << unroll_factor << " " << (*it)->class_name() << " " << (*it_o)->class_name() << endl;
+         }
+         //SgStatementPtrList & stmts = bb->get_statements();    
+         const SgStatementPtrList & stmts = bb->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST. If I add statement to the scope it does show up on this list.
+         const SgStatementPtrList & stmts_out = bb_o->generateStatementList();    
+/*
+         for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
+                cout << " ast in " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
+         }
+             
+         for(SgStatementPtrList::const_iterator st_it = stmts_out.begin(); st_it != stmts_out.end(); st_it++) {
+                cout << " ast out " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
+         }
+        SgStatement * last_out = bb_o->lastStatement();
+        cout << " last out " << last_out << " "<< last_out->class_name() << " " << endl;
+*/
+         SgStatementPtrList::const_iterator st_it_out = stmts_out.begin(); 
+
+         for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
+
+             if(st_it_out == stmts_out.end())
+             {     		
+                cerr<<"Error in loopUnrollAndJaming, the corresponding stmt on the dest AST does not exist. Something is weird!"<<endl;
+		return false;
+             }
+
+             if(isSgExprStatement(*st_it)) {
+                //cout << " copy out " << *st_it << " "<< (*st_it)->class_name() << " " << endl;
+                 st_it_out += unroll_factor;
+                 SI::removeStatement(isSgStatement(*st_it));
+                 //SI::insertStatementAfter(last_out, *st_it);
+                 SI::insertStatementAfter(*(st_it_out-1), *st_it);
+             }
+             else 
+             {
+                 st_it_out++; 
+             }
+             if(enable_debug) {
+                    cout << (*st_it)->class_name()  << " end list" << endl;
+             }
+         }
+     }
+
+     SI::deepDelete(body);
+}
+
+//used by unroll and unrollandjam for C/C++
+bool ICE::SageInterfaceUIUC::loopUnrollAndJaming(SgForStatement* target_loop, size_t unrollandjaming_factor, SgPragmaDeclaration * prag, bool& needFringe, const bool enable_debug)
+{
+  //Handle 0 and 1, which means no unrolling at all
+  if (unrollandjaming_factor <= 1)
+    return true;
+  // normalize the target loop first
+  if (!SI::forLoopNormalization(target_loop));
+  {// the return value is not reliable
+    //    cerr<<"Error in SageInterface::loopUnrolling(): target loop cannot be normalized."<<endl;
+    //    dumpInfo(target_loop);
+    //    return false;
+  }
+  // grab the target loop's essential header information
+  SgInitializedName* ivar = NULL;
+  SgExpression* lb = NULL;
+  SgExpression* ub = NULL;
+  SgExpression* step = NULL;
+  SgStatement* orig_body = NULL;
+  if (!SI::isCanonicalForLoop(target_loop, &ivar, &lb, &ub, &step, &orig_body))
+  {
+    cerr<<"Error in SageInterface::loopUnrolling(): target loop is not canonical."<<endl;
+    SI::dumpInfo(target_loop);
+    return false;
+  }
+  ROSE_ASSERT(ivar&& lb && ub && step);
+  ROSE_ASSERT(isSgBasicBlock(orig_body));
+
+   //TODO if the parent of the target loop is pragma
+
+   // generate the fringe loop
+   //bool needFringe = true;
+   SgForStatement* fringe_loop = SI::deepCopy<SgForStatement>(target_loop);
+   SgBinaryOp* ub_bin_op = isSgBinaryOp(ub->get_parent());
+   ROSE_ASSERT(ub_bin_op);
+   SgScopeStatement* scope = target_loop->get_scope();
+   ROSE_ASSERT(scope != NULL);
+
+   if(needFringe) {
+       SI::insertStatementAfter(target_loop,fringe_loop);
+       SI::removeStatement(fringe_loop->get_for_init_stmt());
+       fringe_loop->set_for_init_stmt(NULL);
+
+       // _lu_iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;
+       SgExpression* raw_range_exp = SB::buildSubtractOp( SB::buildAddOp(SI::copyExpression(ub),SB::buildIntVal(1)),
+               SI::copyExpression(lb));
+       raw_range_exp->set_need_paren(true);
+       SgExpression* range_d_step_exp = SB::buildDivideOp(raw_range_exp,SI::copyExpression(step));//(ub-lb+1)/step
+       SgExpression* condition_1 = SB::buildEqualityOp(SB::buildModOp(SI::copyExpression(raw_range_exp),SI::copyExpression(step)),SB::buildIntVal(0)); //(ub-lb+1)%step ==0
+
+       SgExpression* iter_count_exp = SB::buildConditionalExp(condition_1,range_d_step_exp, SB::buildAddOp(SI::copyExpression(range_d_step_exp),SB::buildIntVal(1)));
+       // fringe = iteration_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step
+       SgExpression* condition_2 = SB::buildEqualityOp(SB::buildModOp(iter_count_exp, SB::buildIntVal(unrollandjaming_factor)), SB::buildIntVal(0));
+       SgExpression* initor = SB::buildConditionalExp(condition_2, SB::buildIntVal(0), SB::buildMultiplyOp(SB::buildIntVal(unrollandjaming_factor),SI::copyExpression(step)));
+
+       SgFunctionDefinition* funcDef = SI::getEnclosingFunctionDefinition(target_loop);
+       ROSE_ASSERT(funcDef);
+       SgBasicBlock* funcBody = funcDef->get_body();
+       ROSE_ASSERT(funcBody);
+
+       string fringe_name = findAvailVarName("_lu_fringe_"+ivar->get_name().getString()+"_", funcBody);
+       SgVariableDeclaration* fringe_decl = SB::buildVariableDeclaration(fringe_name, SB::buildIntType(), NULL, scope);
+       SI::insertStatementAfterLastDeclaration(fringe_decl, funcBody->get_scope());
+
+        SgExprStatement* fringe_assign = SB::buildAssignStatement(
+			       SB::buildVarRefExp(fringe_name, scope),
+                               //SB::buildAssignInitializer(initor)
+                               initor
+        		       );
+
+       // compile-time evaluate to see if index is a constant of value 0
+       // if so, the iteration count can be divided even by the unrollandjaming factor
+       // and no fringe loop is needed
+       // WE have to fold on its parent node to get a possible constant since
+       // constant folding only folds children nodes, not the current node to a constant
+       //ConstantFolding::constantFoldingOptimization(fringe_decl,false);
+       ConstantFolding::constantFoldingOptimization(fringe_assign,false);
+       SgAssignOp* fold_assign = isSgAssignOp(fringe_assign->get_expression());
+       if (fold_assign)
+           if (isSgIntVal(fold_assign->get_rhs_operand()))
+               if (isSgIntVal(fold_assign->get_rhs_operand())->get_value() == 0){
+                   needFringe = false;
+                   SI::removeStatement(fringe_decl);
+                   if(enable_debug)
+                   {
+                       cout << "ConstantFolding removed the need for a fringe." << endl;
+                   }
+               }
+       if(needFringe) //check it again after constant folding
+       {
+         // rewrite loop header ub --> ub -fringe; step --> step *unrollandjaming_factor
+        ub_bin_op->set_rhs_operand(SB::buildSubtractOp(SI::copyExpression(ub),SB::buildVarRefExp(fringe_name,scope)));
+        SI::attachComment(fringe_decl, "iter_count = (ub-lb+1)%step ==0?(ub-lb+1)/step: (ub-lb+1)/step+1;");
+        SI::attachComment(fringe_decl, "fringe = iter_count%unrollandjam_factor==0 ? 0:unrollandjam_factor*step");
+
+
+        if (prag != NULL) {
+                SI::insertStatementBefore(prag, fringe_assign);
+        } else {
+                SI::insertStatementBefore(target_loop, fringe_assign);
+        }
+                      
+       }
+   }   
+   else //no fringe
+   {
+     ub_bin_op->set_rhs_operand(SI::copyExpression(ub));
+//     SI::removeStatement(fringe_decl);
+   }
+
+   SgBinaryOp* step_bin_op = isSgBinaryOp(step->get_parent());
+   ROSE_ASSERT(step_bin_op != NULL);
+   step_bin_op->set_rhs_operand(SB::buildMultiplyOp(SI::copyExpression(step),SB::buildIntVal(unrollandjaming_factor)));
+
+   bool isPlus = false;
+   if (isSgPlusAssignOp(step_bin_op))
+     isPlus = true;
+    else if (isSgMinusAssignOp(step_bin_op))
+      isPlus = false;
+    else
+    {
+      cerr<<"Error in SageInterface::loopUnrolling(): illegal incremental exp of a canonical loop"<<endl;
+      SI::dumpInfo(step_bin_op);
+      ROSE_ASSERT(false);
+    }
+
+   // copy loop body factor -1 times, and replace reference to ivar  with ivar +/- step*[1 to factor-1]
+   for (size_t i =1; i<unrollandjaming_factor; i++)
+   {
+     SgBasicBlock* body = isSgBasicBlock(SI::deepCopy(fringe_loop->get_loop_body())); // normalized loop has a BB body
+     ROSE_ASSERT(body);
+     std::vector<SgVarRefExp*> refs = SI::querySubTree<SgVarRefExp> (body, V_SgVarRefExp);
+     for (std::vector<SgVarRefExp*>::iterator iter = refs.begin(); iter !=refs.end(); iter++)
+     {
+       SgVarRefExp* refexp = *iter;
+       if (refexp->get_symbol()==ivar->get_symbol_from_symbol_table())
+       {
+         // replace reference to ivar with ivar +/- step*i
+         SgExpression* new_exp = NULL;
+         //build replacement  expression for every appearance 
+         if (isPlus) //ivar +/- step * i
+         new_exp = SB::buildAddOp(SB::buildVarRefExp(ivar,scope),SB::buildMultiplyOp(SI::copyExpression(step),SB::buildIntVal(i)));
+         else
+         new_exp = SB::buildSubtractOp(SB::buildVarRefExp(ivar,scope),SB::buildMultiplyOp(SI::copyExpression(step),SB::buildIntVal(i)));
+
+         // replace it with the right one
+         SI::replaceExpression(refexp, new_exp);
+       }
+     }
+     // copy body to loop body, this should be a better choice
+     // to avoid redefinition of variables after unrolling (new scope is introduced to avoid this)
+     jamming(body, isSgBasicBlock(orig_body), i, enable_debug); 
+   }
+
+   // remove the fringe loop if not needed finally
+   // it is used to buffering the original loop body before in either cases
+   if (!needFringe)
+     SI::removeStatement(fringe_loop);
+
+   // constant folding for the transformed AST
+   ConstantFolding::constantFoldingOptimization(scope,false);
+   //ConstantFolding::constantFoldingOptimization(getProject(),false);
+
+  return true;
+}
+
 //Try find a name that is not a variabel already existing in parent scopes.
 string ICE::SageInterfaceUIUC::findAvailVarName(const string& var_base_name, SgScopeStatement * cscope)
 {

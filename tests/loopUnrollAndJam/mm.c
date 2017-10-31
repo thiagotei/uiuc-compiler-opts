@@ -2,8 +2,8 @@
  
 int main()
 {
-  int m = 10, p = 10, q = 10, c, d, k;
-  int first[10][10], second[10][10], multiply[10][10];
+  int m = 16, p = 16, q = 16, c, d, k;
+  int first[16][16], second[16][16], multiply[16][16];
  
 #pragma uiuc_unrollandjam 2 4 
     for (c = 0; c < m; c++) {
@@ -11,8 +11,10 @@ int main()
         for (k = 0; k < p; k++) {
           multiply[c][d] += first[c][k]*second[k][d];
         }
-      }
-    }
+       }
+     }
+      
+   
  
     printf("Product of entered matrices:-\n");
     for (c = 0; c < m; c++) {

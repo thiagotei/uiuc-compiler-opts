@@ -32,7 +32,7 @@ SUBROUTINE MATRIXPRODUCT(A, rowsA, colsA, B, rowsB, colsB, C, rowsC, colsC, ErrC
         END DO
         
         !Find product as per above formula
-!$  uiuc_unrollandjam 3 5
+!$  uiuc_unrollandjam 1 4
         DO i = 1, rowsA
                 DO j = 1, colsB
                         DO k = 1, colsA

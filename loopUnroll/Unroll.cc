@@ -132,7 +132,9 @@ bool ICE::UnrollUIUC::loopUnrolling(SgForStatement* loop_nest, size_t target_lev
   ROSE_ASSERT(loops.size()>=target_level);
   SgForStatement* target_loop = loops[target_level -1]; // adjust to numbering starting from 0
 
-  SI::loopUnrolling(target_loop, unrolling_factor);
+  //SI::loopUnrolling(target_loop, unrolling_factor);
+  bool needFringe = true;
+  SIUI::loopUnrollAndJaming(target_loop, unrolling_factor, NULL, needFringe, enable_debug);
 
   return true;
 }
@@ -516,7 +518,7 @@ void ICE::UnrollUIUC::commandLineProcessing(std::vector<std::string> &argvList) 
     cout<<"UIUC Unroll-specific options"<<endl;
     cout<<"Usage: loopUnroll [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
-    cout<<"\t-rose:unroll:enable_debug                   run tiling in a debugging mode"<<endl;
+    cout<<"\t-rose:unroll:enable_debug                   run in a debugging mode"<<endl;
     cout <<"---------------------------------------------------------------"<<endl;
   }
 }

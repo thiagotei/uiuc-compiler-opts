@@ -1,6 +1,6 @@
 
-#ifndef UNROLLING_UIUC
-#define UNROLLING_UIUC
+#ifndef UNROLLINGANDJAM_UIUC
+#define UNROLLINGANDJAM_UIUC
 
 #include <cstdlib>
 #include <sage3basic.h>
@@ -41,8 +41,8 @@ namespace ICE
         			   size_t unrollandjaming_factor, 
 				   size_t target_level,
                                    SgPragmaDeclaration* p);
-                bool loopUnrollAndJaming(SgForStatement* target_loop, 
-                                size_t unrollandjaming_factor, SgPragmaDeclaration *p);
+                //bool loopUnrollAndJaming(SgForStatement* target_loop, 
+                //                size_t unrollandjaming_factor, SgPragmaDeclaration *p);
 
 		bool loopUnrollAndJaming(SgFortranDo* loop_nest, 
 				   size_t unrollandjaming_factor, 
@@ -50,7 +50,7 @@ namespace ICE
 		bool loopUnrollAndJaming(SgFortranDo* target_loop, 
 				   size_t unrollandjaming_factor);
 
-                bool jamming(SgBasicBlock *& body, SgBasicBlock * orig_bodyi, size_t unroll_factor);
+                //bool jamming(SgBasicBlock *& body, SgBasicBlock * orig_bodyi, size_t unroll_factor);
 
 		//bool loopUnrolling(SgForStatement * target_loop, size_t unrollandjaming_factor);	
 
