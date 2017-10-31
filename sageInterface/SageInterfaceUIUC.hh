@@ -20,7 +20,7 @@ namespace ICE
 		bool loopBlocking(SgForStatement* loopNest, size_t targetLevel, size_t blockSize, size_t controlLoopPos);
 		bool loopBlocking(SgFortranDo* loopNest, size_t targetLevel, size_t blockSize, size_t controlLoopPos);
                 string findAvailVarName(const string& var_base_name, SgScopeStatement * cscope);
-                bool loopUnrollAndJaming(SgForStatement* target_loop, size_t unrollandjaming_factor, SgPragmaDeclaration * prag, bool& needFringe, const bool enable_debug);
+                bool loopUnrollAndJaming(SgForStatement* target_loop, size_t unrollandjaming_factor, SgPragmaDeclaration * prag, const bool jam, bool& needFringe, const bool enable_debug);
                 bool jamming(SgBasicBlock *& body, SgBasicBlock * orig_body, size_t unroll_factor, const bool enable_debug);
 	}
 }

@@ -134,7 +134,8 @@ bool ICE::UnrollUIUC::loopUnrolling(SgForStatement* loop_nest, size_t target_lev
 
   //SI::loopUnrolling(target_loop, unrolling_factor);
   bool needFringe = true;
-  SIUI::loopUnrollAndJaming(target_loop, unrolling_factor, NULL, needFringe, enable_debug);
+  bool jam = false; //only used in the unrool and jam
+  SIUI::loopUnrollAndJaming(target_loop, unrolling_factor, NULL, jam, needFringe, enable_debug);
 
   return true;
 }

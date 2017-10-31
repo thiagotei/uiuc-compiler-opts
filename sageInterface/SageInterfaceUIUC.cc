@@ -430,7 +430,11 @@ bool ICE::SageInterfaceUIUC::jamming(SgBasicBlock *& body, SgBasicBlock * orig_b
 }
 
 //used by unroll and unrollandjam for C/C++
-bool ICE::SageInterfaceUIUC::loopUnrollAndJaming(SgForStatement* target_loop, size_t unrollandjaming_factor, SgPragmaDeclaration * prag, bool& needFringe, const bool enable_debug)
+bool ICE::SageInterfaceUIUC::loopUnrollAndJaming(SgForStatement* target_loop, 
+        size_t unrollandjaming_factor, 
+        SgPragmaDeclaration * prag,
+        const bool jam,
+        bool& needFringe, const bool enable_debug)
 {
   //Handle 0 and 1, which means no unrolling at all
   if (unrollandjaming_factor <= 1)
@@ -580,7 +584,22 @@ bool ICE::SageInterfaceUIUC::loopUnrollAndJaming(SgForStatement* target_loop, si
      }
      // copy body to loop body, this should be a better choice
      // to avoid redefinition of variables after unrolling (new scope is introduced to avoid this)
-     jamming(body, isSgBasicBlock(orig_body), i, enable_debug); 
+     if(jam) {//used for 
+        jamming(body, isSgBasicBlock(orig_body), i, enable_debug); 
+
+     } else {
+
+         const SgStatementPtrList & stmts = body->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST. If I add statement to the scope it does show up on this list.
+         for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
+             cout << i << " type of stmt " << (*st_it)->class_name() << endl;
+
+             SgStatement * last_out = isSgScopeStatement(orig_body)->lastStatement();
+             ROSE_ASSERT(last_out);
+             SI::removeStatement(isSgStatement(*st_it));
+             SI::insertStatementAfter(last_out, *st_it);
+         }
+     }
+     
    }
 
    // remove the fringe loop if not needed finally

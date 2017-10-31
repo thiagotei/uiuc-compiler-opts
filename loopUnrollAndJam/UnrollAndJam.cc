@@ -138,8 +138,8 @@ bool ICE::UnrollAndJamUIUC::loopUnrollAndJaming(SgForStatement* loop_nest, size_
   ROSE_ASSERT(loops.size()>=target_level);
   SgForStatement* target_loop = loops[target_level -1]; // adjust to numbering starting from 0
 
-
-  SIUI::loopUnrollAndJaming(target_loop, unrollandjaming_factor, prag, needFringe, enable_debug);
+  bool jam = true;
+  SIUI::loopUnrollAndJaming(target_loop, unrollandjaming_factor, prag, jam, needFringe, enable_debug);
 
   return true;
 }
