@@ -29,9 +29,12 @@
 #define POLYROSE_PACKAGE_VERSION PACKAGE_VERSION
 #undef PACKAGE_VERSION
 #include <rose.h>
-
+/*
 #include <polyopt/PolyoptModule.hpp>
 #include <polyopt/PolyOpt.hpp>
+*/
+#include "PolyoptModule.hpp"
+#include "PolyOpt.hpp"
 
 using namespace std;
 

@@ -32,10 +32,16 @@
 #include <scoplib/scop.h>
 
 #include <AstTraversal.h>
+/*
 #include <polyopt/ScopParser.hpp>
 #include <polyopt/PolyRoseOptions.hpp>
 #include <polyopt/SageNodeAnnotation.hpp>
 #include <polyopt/SageTools.hpp>
+*/
+#include "ScopParser.hpp"
+#include "PolyRoseOptions.hpp"
+#include "SageNodeAnnotation.hpp"
+#include "SageTools.hpp"
 
 
 using namespace std;

@@ -40,7 +40,8 @@
 # include <pragmatize/pragmatize.h>
 # include <clasttools/clastext.h>
 
-# include <polyopt/PolyRoseOptions.hpp>
+//# include <polyopt/PolyRoseOptions.hpp>
+# include "PolyRoseOptions.hpp"
 
 
 // Execute 'x' only if the containing class' verbose flag is set.

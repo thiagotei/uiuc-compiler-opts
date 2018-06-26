@@ -21,7 +21,8 @@
 #define POLYROSE_POLYROSEMODULE_HPP
 
 #include <rose.h>
-#include <polyopt/PolyRoseOptions.hpp>
+//#include <polyopt/PolyRoseOptions.hpp>
+#include "PolyRoseOptions.hpp"
 #include <stdio.h>
 
 class PolyoptModule {

@@ -49,10 +49,17 @@
 #include <candl/options.h>
 #include <candl/candl.h>
 
+/*
 #include <polyopt/SageNodeAnnotation.hpp>
 #include <polyopt/SageTools.hpp>
 #include <polyopt/PoCCOptimize.hpp>
 #include <polyopt/PolyRoseOptions.hpp>
+*/
+#include "SageNodeAnnotation.hpp"
+#include "SageTools.hpp"
+#include "PoCCOptimize.hpp"
+#include "PolyRoseOptions.hpp"
+
 
 #include <clasttools/clast2past.h>
 

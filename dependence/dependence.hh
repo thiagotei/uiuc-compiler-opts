@@ -2,9 +2,8 @@
 #define DEPENDENCE_HH
 
 #include <candl/candl.h>
-//#include <scoplib/scop.h>
-#include <osl/scop.h>
-//#include <piplib/piplib.h>
+#include <scoplib/scop.h>
+
 #include <set>
 
 namespace restructurer {
@@ -49,14 +48,14 @@ struct Dependence {
     std::vector<DirType> dir_vec_;
     std::vector<int> dist_vec_;
 
-    Dependence(osl_dependence_p cdep);
+    Dependence(CandlDependence *cdep);
 
     bool operator == (const Dependence &other) const;
     bool operator < (const Dependence &other) const;
 
 protected:
 
-    int findRef(std::vector<SgNode *> &refs, osl_relation_p ref_matrix, int idx);
+    int findRef(std::vector<SgNode *> &refs, CandlMatrix *ref_matrix, int idx);
 
 };
 

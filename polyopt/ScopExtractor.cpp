@@ -31,11 +31,16 @@
 #endif
 #include <scoplib/scop.h>
 
-
+/*
 #include <polyopt/ScopExtractor.hpp>
 #include <polyopt/ScopExtractorVisitor.hpp>
 #include <polyopt/SageNodeAnnotation.hpp>
 #include <polyopt/AffineConverter.hpp>
+*/
+#include "ScopExtractor.hpp"
+#include "ScopExtractorVisitor.hpp"
+#include "SageNodeAnnotation.hpp"
+#include "AffineConverter.hpp"
 
 
 using namespace std;

@@ -19,9 +19,14 @@
 
 #include <AstInterface_ROSE.h>
 
+/*
 #include <polyopt/PolyOpt.hpp>
 #include <polyopt/ScopExtractor.hpp>
 #include <polyopt/SageNodeAnnotation.hpp>
+*/
+#include <PolyOpt.hpp>
+#include <ScopExtractor.hpp>
+#include <SageNodeAnnotation.hpp>
 
 #include "utils.hh"
 #include "dependence.hh"

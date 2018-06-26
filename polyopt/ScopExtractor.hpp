@@ -20,7 +20,8 @@
 #if !defined(PLUTO_ROSE_SCOP_EXTRACTOR_INC)
 #define PLUTO_ROSE_SCOP_EXTRACTOR_INC 1
 
-# include <polyopt/PolyRoseOptions.hpp>
+//# include <polyopt/PolyRoseOptions.hpp>
+# include "PolyRoseOptions.hpp"
 # ifndef SCOPLIB_INT_T_IS_LONGLONG
 #  define SCOPLIB_INT_T_IS_LONGLONG
 # endif

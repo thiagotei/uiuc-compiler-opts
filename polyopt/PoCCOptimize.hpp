@@ -37,7 +37,8 @@
 #include <pocc/driver-codegen.h>
 #include <pocc/driver-clastops.h>
 #include <past/past.h>
-#include <polyopt/PolyRoseOptions.hpp>
+//#include <polyopt/PolyRoseOptions.hpp>
+#include "PolyRoseOptions.hpp"
 
 
 clast_stmt* OptimizeSingleScopWithPocc (scoplib_scop_p scop,

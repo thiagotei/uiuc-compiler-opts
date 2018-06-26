@@ -27,7 +27,8 @@
 #undef PACKAGE_VERSION
 #include <rose.h>
 
-#include <polyopt/PolyRoseOptions.hpp>
+//#include <polyopt/PolyRoseOptions.hpp>
+#include "PolyRoseOptions.hpp"
 
 
 

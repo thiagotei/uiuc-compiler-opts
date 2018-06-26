@@ -19,9 +19,14 @@
 
 #include <fstream>
 
+/*
 #include <polyopt/PastToSage.hpp>
 #include <polyopt/SageNodeAnnotation.hpp>
 #include <polyopt/SageTools.hpp>
+*/
+#include "PastToSage.hpp"
+#include "SageNodeAnnotation.hpp"
+#include "SageTools.hpp"
 
 #ifdef CLOOG_INT_GMP
 # define CLOOG_GET_SI(x) mpz_get_si(x)

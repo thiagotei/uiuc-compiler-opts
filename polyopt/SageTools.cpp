@@ -32,7 +32,8 @@
 #include <scoplib/scop.h>
 
 #include <AstTraversal.h>
-#include <polyopt/SageTools.hpp>
+//#include <polyopt/SageTools.hpp>
+#include "SageTools.hpp"
 
 
 using namespace std;

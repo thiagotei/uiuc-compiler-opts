@@ -53,6 +53,7 @@
 
 #include <past/past.h>
 
+/*
 #include <polyopt/PolyOpt.hpp>
 
 #include <polyopt/ScopExtractor.hpp>
@@ -61,7 +62,16 @@
 #include <polyopt/PoCCOptimize.hpp>
 #include <polyopt/PolyRoseOptions.hpp>
 #include <polyopt/SageNodeAnnotation.hpp>
+*/
 
+#include "PolyOpt.hpp"
+
+#include "ScopExtractor.hpp"
+#include "ClastToSage.hpp"
+#include "PastToSage.hpp"
+#include "PoCCOptimize.hpp"
+#include "PolyRoseOptions.hpp"
+#include "SageNodeAnnotation.hpp"
 
 void optimizeSingleScop(scoplib_scop_p scoplibScop,
 			int scopId,

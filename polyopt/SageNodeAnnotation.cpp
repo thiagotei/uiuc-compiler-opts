@@ -31,7 +31,8 @@
 #endif
 #include <scoplib/scop.h>
 
-#include <polyopt/SageNodeAnnotation.hpp>
+//#include <polyopt/SageNodeAnnotation.hpp>
+#include "SageNodeAnnotation.hpp"
 
 
 

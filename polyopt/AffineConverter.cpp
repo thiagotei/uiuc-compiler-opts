@@ -29,13 +29,17 @@
 #ifndef SCOPLIB_INT_T_IS_LONGLONG
 # define SCOPLIB_INT_T_IS_LONGLONG
 #endif
-#include <osl/scop.h>
+#include <scoplib/scop.h>
 
 #include <AstTraversal.h>
+/*
+#include <polyopt/AffineConverter.hpp>
+#include <polyopt/SageNodeAnnotation.hpp>
+#include <polyopt/SageTools.hpp>
+*/
 #include "AffineConverter.hpp"
 #include "SageNodeAnnotation.hpp"
 #include "SageTools.hpp"
-
 
 using namespace std;
 using namespace SageInterface;
@@ -58,28 +62,28 @@ AffineConverter::~AffineConverter()
 /**
  *
  * Convert a set of Scops identified by their root node into a set of
- * osl_scop_p. The Sage root node is stored in osl_scop_p->usr.
+ * scoplib_scop_p. The Sage root node is stored in scoplib_scop_p->usr.
  *
  * controlMap maps SgExprStatement (ie, polyhedral statement) to the
  * set of control nodes (ie, SgIf and SgFor) surrounding them.
  *
  */
-std::vector<osl_scop_p>
+std::vector<scoplib_scop_p>
 AffineConverter::createScopLibFromScops(std::vector<SgNode*>& scopRoots,
 					std::map<SgNode*,
 					std::vector<SgNode*> >& controlMap)
 {
-  std::vector<osl_scop_p> scops;
+  std::vector<scoplib_scop_p> scops;
 
   std::vector<SgNode*>::const_iterator i;
   for (i = scopRoots.begin(); i != scopRoots.end(); ++i)
     {
       // Global references for the SCoP.
-      osl_scop_p scop = osl_scop_malloc();
-      osl_statement_p curr = NULL;
+      scoplib_scop_p scop = scoplib_scop_malloc();
+      scoplib_statement_p curr = NULL;
       std::map<SgVariableSymbol*, int> parametersMap;
       std::map<SgVariableSymbol*, int> variablesMap;
-      std::map<SgNode*, osl_relation_p> matrixMap;
+      std::map<SgNode*, scoplib_matrix_p> matrixMap;
       std::map<SgNode*, std::vector<SgNode*> >::iterator ctrl;
       // Get the scop annotations.
       ScopRootAnnotation* annot =
@@ -115,7 +119,7 @@ AffineConverter::createScopLibFromScops(std::vector<SgNode*>& scopRoots,
 
       // 3- Create the context matrix for the SCoP.
       scop->context = createContext(parametersMap);
-      scop->nb_parameters = scop->context->nb_columns - 2;
+      scop->nb_parameters = scop->context->NbColumns - 2;
       scop->parameters = createParametersArray(parametersMap);
 
       // 3- For all nodes which have a control map entry (ie,
@@ -145,7 +149,7 @@ AffineConverter::createScopLibFromScops(std::vector<SgNode*>& scopRoots,
 				matrixMap);
 
 	  // c- Create the scop entry.
-	  osl_statement_p statement = osl_statement_malloc();
+	  scoplib_statement_p statement = scoplib_statement_malloc();
 	  statement->domain = createDomain(ctrl->second, matrixMap,
 					   iteratorsMap.size(),
 					   parametersMap.size());
@@ -173,8 +177,7 @@ AffineConverter::createScopLibFromScops(std::vector<SgNode*>& scopRoots,
       scop->arrays = createVariablesArray(variablesMap);
 
       // Normalize the schedule.
-//      scoplib_scop_normalize_schedule (scop);
-      osl_scop_normalize_scattering(scop);
+      scoplib_scop_normalize_schedule (scop);
 
       // Insert the newly created scop.
       scops.push_back(scop);
@@ -196,7 +199,7 @@ AffineConverter::createControlMatrices(std::vector<SgNode*>& controlStack,
 				       iteratorsMap,
 				       std::map<SgVariableSymbol*, int>&
 				       parametersMap,
-				       std::map<SgNode*, osl_relation_p>&
+				       std::map<SgNode*, scoplib_matrix_p>&
 				       matrixMap)
 {
   std::vector<SgNode*>::const_iterator i;
@@ -209,13 +212,13 @@ AffineConverter::createControlMatrices(std::vector<SgNode*>& controlStack,
       // Special case of fake controls.
       if (*i == getFakeControlNode())
 	{
-	  osl_relation_p matrix =
-	    osl_relation_malloc(2, 3 + parametersMap.size());
-	  SCOPVAL_set_si(matrix->m[0][0], 1);
-	  SCOPVAL_set_si(matrix->m[1][0], 1);
-	  SCOPVAL_set_si(matrix->m[0][1], 1);
-	  SCOPVAL_set_si(matrix->m[1][1], -1);
-	  std::pair<SgNode*, osl_relation_p> newelt(*i, matrix);
+	  scoplib_matrix_p matrix =
+	    scoplib_matrix_malloc(2, 3 + parametersMap.size());
+	  SCOPVAL_set_si(matrix->p[0][0], 1);
+	  SCOPVAL_set_si(matrix->p[1][0], 1);
+	  SCOPVAL_set_si(matrix->p[0][1], 1);
+	  SCOPVAL_set_si(matrix->p[1][1], -1);
+	  std::pair<SgNode*, scoplib_matrix_p> newelt(*i, matrix);
 	  matrixMap.insert(newelt);
 	  continue;
 	}
@@ -226,7 +229,7 @@ AffineConverter::createControlMatrices(std::vector<SgNode*>& controlStack,
 	{
 	  ScopForAnnotation* annot =
 	    (ScopForAnnotation*)(fornode->getAttribute("ScopFor"));
-	  osl_relation_p mat1 = NULL;
+	  scoplib_matrix_p mat1 = NULL;
 	  // Special case for the lb: we do want to retrieve the full
 	  // assignment: 'i = 0', and not only '0'.
 	  if (isSgAssignInitializer(annot->lb->get_parent()))
@@ -248,12 +251,12 @@ AffineConverter::createControlMatrices(std::vector<SgNode*>& controlStack,
 				iteratorsMap, parametersMap);
 	  // For the ub, the full expression 'i < N' is already
 	  // stored.
-	  osl_relation_p mat2 =
+	  scoplib_matrix_p mat2 =
 	    createMatrix(annot->ub, iteratorsMap, parametersMap);
-	  osl_relation_p matrix = scoplib_matrix_concat(mat1, mat2);
-	  osl_relation_free(mat1);
-	  osl_relation_free(mat2);
-	  std::pair<SgNode*, osl_relation_p> newelt(fornode, matrix);
+	  scoplib_matrix_p matrix = scoplib_matrix_concat(mat1, mat2);
+	  scoplib_matrix_free(mat1);
+	  scoplib_matrix_free(mat2);
+	  std::pair<SgNode*, scoplib_matrix_p> newelt(fornode, matrix);
 	  matrixMap.insert(newelt);
 	}
       // If statement.
@@ -271,11 +274,11 @@ AffineConverter::createControlMatrices(std::vector<SgNode*>& controlStack,
 	      // ROSE_ASSERT(origStatement);
 	      // SgNode* tmp = origCond->copy(treeCopy);
 	      // extendBooleanCond (tmp);
-	      osl_relation_p matrix = createMatrix(annot->conditional,
+	      scoplib_matrix_p matrix = createMatrix(annot->conditional,
 						     iteratorsMap,
 						     parametersMap);
 
-	      std::pair<SgNode*, osl_relation_p> newelt(ifnode, matrix);
+	      std::pair<SgNode*, scoplib_matrix_p> newelt(ifnode, matrix);
 	      matrixMap.insert(newelt);
 	    }
 	}
@@ -287,7 +290,7 @@ AffineConverter::createControlMatrices(std::vector<SgNode*>& controlStack,
 
 
 /**
- * Create the iterator symbol array for the osl_scop_p.
+ * Create the iterator symbol array for the scoplib_scop_p.
  *
  */
 char**
@@ -304,7 +307,7 @@ AffineConverter::createIteratorsArray(std::map<SgVariableSymbol*, int>&
 
 
 /**
- * Create the parameter symbol array for the osl_scop_p.
+ * Create the parameter symbol array for the scoplib_scop_p.
  *
  */
 char**
@@ -321,7 +324,7 @@ AffineConverter::createParametersArray(std::map<SgVariableSymbol*, int>&
 
 
 /**
- * Create the variable symbol array for the osl_scop_p.
+ * Create the variable symbol array for the scoplib_scop_p.
  *
  */
 char**
@@ -338,13 +341,13 @@ AffineConverter::createVariablesArray(std::map<SgVariableSymbol*, int>&
 
 
 /**
- * Create the context matrix for the osl_scop_p.
+ * Create the context matrix for the scoplib_scop_p.
  *
  */
-osl_relation_p
+scoplib_matrix_p
 AffineConverter::createContext(std::map<SgVariableSymbol*, int>& parametersMap)
 {
-  return osl_relation_malloc(0, parametersMap.size() + 2);;
+  return scoplib_matrix_malloc(0, parametersMap.size() + 2);;
 }
 
 
@@ -352,28 +355,28 @@ AffineConverter::createContext(std::map<SgVariableSymbol*, int>& parametersMap)
  * Create the iteration domain matrix for a scoplib_statement_p.
  *
  */
-osl_relation_list_p
+scoplib_matrix_list_p
 AffineConverter::createDomain(std::vector<SgNode*>& ctrl,
-			      std::map<SgNode*, osl_relation_p>& matrixMap,
+			      std::map<SgNode*, scoplib_matrix_p>& matrixMap,
 			      int nbIters,
 			      int nbParams)
 {
-  osl_relation_p res;
+  scoplib_matrix_p res;
   int i;
   int last = ctrl.size() - 1;
   res = buildAdjustedMatrixIterators(matrixMap.find(ctrl[last])->second,
 				     nbIters, nbParams);
   for (i = last - 1; i >= 0; --i)
     {
-      osl_relation_p ctmat =
+      scoplib_matrix_p ctmat =
 	buildAdjustedMatrixIterators(matrixMap.find(ctrl[i])->second,
 				     nbIters, nbParams);
-      osl_relation_p tmp = scoplib_matrix_concat(res, ctmat);
-      osl_relation_free(res);
-      osl_relation_free(ctmat);
+      scoplib_matrix_p tmp = scoplib_matrix_concat(res, ctmat);
+      scoplib_matrix_free(res);
+      scoplib_matrix_free(ctmat);
       res = tmp;
     }
-  osl_relation_list_p list = scoplib_matrix_list_malloc();
+  scoplib_matrix_list_p list = scoplib_matrix_list_malloc();
   list->elt = res;
 
   return list;
@@ -384,7 +387,7 @@ AffineConverter::createDomain(std::vector<SgNode*>& ctrl,
  * Create the scheduling matrix for a scoplib_statement_p.
  *
  */
-osl_relation_p
+scoplib_matrix_p
 AffineConverter::createSchedule(SgNode* node,
 				std::vector<SgNode*>& control,
 				int nbIters,
@@ -422,17 +425,17 @@ AffineConverter::createSchedule(SgNode* node,
   sz = sched.size();
 
   int nbScatt = 2 * sz - 1;
-  osl_relation_p res =
-    osl_relation_malloc(nbScatt, nbIters + nbParams + 2);
+  scoplib_matrix_p res =
+    scoplib_matrix_malloc(nbScatt, nbIters + nbParams + 2);
 
   for (i = 0; i < nbScatt; ++i)
     {
       /// DEBUG:
       ROSE_ASSERT(1 + i/2 < nbIters + nbParams + 2);
       if (i % 2 == 1)
-	SCOPVAL_set_si(res->m[i][1 + i/2], 1);
+	SCOPVAL_set_si(res->p[i][1 + i/2], 1);
       else
-	SCOPVAL_set_si(res->m[i][res->nb_columns - 1], sched[i/2]);
+	SCOPVAL_set_si(res->p[i][res->NbColumns - 1], sched[i/2]);
     }
 
   return res;
@@ -448,7 +451,7 @@ AffineConverter::createSchedule(SgNode* node,
  *
  *
  */
-osl_relation_p
+scoplib_matrix_p
 AffineConverter::createAccessFunction(SgStatement* node,
 				      std::map<SgVariableSymbol*, int>&
 				      iteratorsMap,
@@ -473,7 +476,7 @@ AffineConverter::createAccessFunction(SgStatement* node,
     refs = &writeRefs;
 
   int nbCols = iteratorsMap.size() + parametersMap.size() + 2;
-  osl_relation_p res = osl_relation_malloc(0, nbCols);
+  scoplib_matrix_p res = scoplib_matrix_malloc(0, nbCols);
 
   // Iterate on all references, and:
   // 1- if the reference is not an iterator nor a parameter, update
@@ -513,14 +516,14 @@ AffineConverter::createAccessFunction(SgStatement* node,
 		  variablesMap.insert(newelt);
 		  elt = variablesMap.find(symb);
 		}
-	      osl_relation_p tmp = osl_relation_malloc(1, nbCols);
+	      scoplib_matrix_p tmp = scoplib_matrix_malloc(1, nbCols);
 	      /// DEBUG:
 	      ROSE_ASSERT(nbCols > 0);
 	      // Variables are 1-indexed.
-	      SCOPVAL_set_si(tmp->m[0][0], elt->second + 1);
-	      osl_relation_p c = scoplib_matrix_concat(res, tmp);
-	      osl_relation_free(res);
-	      osl_relation_free(tmp);
+	      SCOPVAL_set_si(tmp->p[0][0], elt->second + 1);
+	      scoplib_matrix_p c = scoplib_matrix_concat(res, tmp);
+	      scoplib_matrix_free(res);
+	      scoplib_matrix_free(tmp);
 	      res = c;
 	      // Store the original reference pointer.
 	      if (isReadRef == READ_REFERENCES)
@@ -576,7 +579,7 @@ AffineConverter::createAccessFunction(SgStatement* node,
 	      while (aref)
 		{
 		  SgNode* exp = aref->get_rhs_operand();
-		  osl_relation_p tmp;
+		  scoplib_matrix_p tmp;
 		  int is_affine_dim = true;
 		  // Retrieve if the array dimension is affine for the scop.
 		  if (_polyoptions.getScApproximateExtractor())
@@ -607,19 +610,19 @@ AffineConverter::createAccessFunction(SgStatement* node,
 			tmp = scoplib_matrix_malloc
 			  (1, iteratorsMap.size() + parametersMap.size()+2);
 		    }
-		  ROSE_ASSERT(tmp->nb_columns > 0 && tmp->nb_rows > 0);
+		  ROSE_ASSERT(tmp->NbColumns > 0 && tmp->NbRows > 0);
 		  if (first)
 		    {
 		      // Variables are 1-indexed.
 		      /// DEBUG:
-		      SCOPVAL_set_si(tmp->m[0][0], elt->second + 1);
+		      SCOPVAL_set_si(tmp->p[0][0], elt->second + 1);
 		      first = false;
 		    }
 		  else
-		    SCOPVAL_set_si(tmp->m[0][0], 0);
-		  osl_relation_p c = scoplib_matrix_concat(res, tmp);
-		  osl_relation_free(res);
-		  osl_relation_free(tmp);
+		    SCOPVAL_set_si(tmp->p[0][0], 0);
+		  scoplib_matrix_p c = scoplib_matrix_concat(res, tmp);
+		  scoplib_matrix_free(res);
+		  scoplib_matrix_free(tmp);
 		  res = c;
 		  aref = isSgPntrArrRefExp(aref->get_parent());
 		  --pos;
@@ -720,32 +723,32 @@ AffineConverter::getFakeControlNode()
  * nbParams.
  *
  */
-osl_relation_p
-AffineConverter::buildAdjustedMatrixIterators(osl_relation_p mat,
+scoplib_matrix_p
+AffineConverter::buildAdjustedMatrixIterators(scoplib_matrix_p mat,
 					      int nbIters, int nbParams)
 {
-  if (mat->nb_columns == nbIters + nbParams + 2)
+  if (mat->NbColumns == nbIters + nbParams + 2)
     return scoplib_matrix_copy(mat);
-  osl_relation_p res =
-    scoplib_matrix_malloc(mat->nb_rows, nbIters + nbParams + 2);
+  scoplib_matrix_p res =
+    scoplib_matrix_malloc(mat->NbRows, nbIters + nbParams + 2);
   int i, j, k;
-  for (i = 0; i < mat->nb_rows; ++i)
+  for (i = 0; i < mat->NbRows; ++i)
     {
-      for (j = 0; j <= mat->nb_columns - nbParams - 2; ++j)
+      for (j = 0; j <= mat->NbColumns - nbParams - 2; ++j)
 	{
 	  /// DEBUG:
-	  ROSE_ASSERT(i < res->nb_rows && i < mat->nb_rows);
-	  ROSE_ASSERT(j < res->nb_columns && j < mat->nb_columns);
+	  ROSE_ASSERT(i < res->NbRows && i < mat->NbRows);
+	  ROSE_ASSERT(j < res->NbColumns && j < mat->NbColumns);
 
-	  SCOPVAL_assign(res->m[i][j], mat->m[i][j]);
+	  SCOPVAL_assign(res->p[i][j], mat->p[i][j]);
 	}
       for (k = 0; k < nbParams + 1; ++k)
 	{
 	  /// DEBUG:
-	  ROSE_ASSERT(i < res->nb_rows && i < mat->nb_rows);
-	  ROSE_ASSERT(k + nbIters + 1 < res->nb_columns && k + j < mat->nb_columns);
+	  ROSE_ASSERT(i < res->NbRows && i < mat->NbRows);
+	  ROSE_ASSERT(k + nbIters + 1 < res->NbColumns && k + j < mat->NbColumns);
 
-	  SCOPVAL_assign(res->m[i][k + nbIters + 1], mat->m[i][k + j]);
+	  SCOPVAL_assign(res->p[i][k + nbIters + 1], mat->p[i][k + j]);
 	}
     }
 
@@ -919,7 +922,7 @@ AffineConverter::getLoopIteratorsMap(std::vector<SgNode*>& controlStack)
  * Create a matrix corresponding to an arbitrary expression.
  *
  */
-osl_relation_p
+scoplib_matrix_p
 AffineConverter::createMatrix(SgExpression* expr,
 			      std::map<SgVariableSymbol*, int>&
 			      iteratorsMap,
@@ -935,7 +938,7 @@ AffineConverter::createMatrix(SgExpression* expr,
  * function as generated by F2C (note: ad-hoc parsing).
  *
  */
-osl_relation_p
+scoplib_matrix_p
 AffineConverter::createMatrixFromF2CExpression(SgExpression* expr,
 					       std::map<SgVariableSymbol*, int>&
 					       iteratorsMap,
@@ -955,7 +958,7 @@ AffineConverter::createMatrixFromF2CExpression(SgExpression* expr,
  *
  *
  */
-osl_relation_p
+scoplib_matrix_p
 AffineConverter::parseExpression(SgExpression* expr,
 				 std::map<SgVariableSymbol*, int>&
 				 iteratorsMap,
@@ -968,22 +971,22 @@ AffineConverter::parseExpression(SgExpression* expr,
   SgAndOp* andop = isSgAndOp(expr);
   if (andop)
     {
-      osl_relation_p mat1 =
+      scoplib_matrix_p mat1 =
       parseExpression(andop->get_lhs_operand(),
 		      iteratorsMap, parametersMap);
-      osl_relation_p mat2 =
+      scoplib_matrix_p mat2 =
       parseExpression(andop->get_rhs_operand(),
 		      iteratorsMap, parametersMap);
-      osl_relation_p mat = scoplib_matrix_concat(mat1, mat2);
-      osl_relation_free(mat1);
-      osl_relation_free(mat2);
+      scoplib_matrix_p mat = scoplib_matrix_concat(mat1, mat2);
+      scoplib_matrix_free(mat1);
+      scoplib_matrix_free(mat2);
 
       return mat;
     }
   else
     {
       SgBinaryOp* binop = isSgBinaryOp(expr);
-      osl_relation_p mat = NULL;
+      scoplib_matrix_p mat = NULL;
       if (binop && (SageTools::isCompareOp(expr) || isSgAssignOp(expr)))
 	{
 	  SgExpression* lhs = binop->get_lhs_operand();
@@ -1002,13 +1005,13 @@ AffineConverter::parseExpression(SgExpression* expr,
 	      parseBinExpr(lhs, -1, rhs, 1, 0, iteratorsMap, parametersMap);
 	  else if (isSgEqualityOp(expr))
 	    {
-	      osl_relation_p mat1 =
+	      scoplib_matrix_p mat1 =
 		parseBinExpr(lhs, -1, rhs, 1, 0, iteratorsMap, parametersMap);
-	      osl_relation_p mat2 =
+	      scoplib_matrix_p mat2 =
 		parseBinExpr(lhs, 1, rhs, -1, 0, iteratorsMap, parametersMap);
 	      mat = scoplib_matrix_concat(mat1, mat2);
-	      osl_relation_free(mat1);
-	      osl_relation_free(mat2);
+	      scoplib_matrix_free(mat1);
+	      scoplib_matrix_free(mat2);
 	    }
 	  else if (isSgAssignOp(expr))
 	    mat = parseBinExpr(lhs, 1, rhs, -1, 0, iteratorsMap, parametersMap);
@@ -1037,7 +1040,7 @@ AffineConverter::parseExpression(SgExpression* expr,
  * given a mult of -1, b a mult of 1, and the offset is -1.
  *
  */
-osl_relation_p
+scoplib_matrix_p
 AffineConverter::parseBinExpr(SgExpression* lhs,
 			      int lhsmult,
 			      SgExpression* rhs,
@@ -1056,7 +1059,7 @@ AffineConverter::parseBinExpr(SgExpression* lhs,
       SgIntVal* val = isSgIntVal(mrhs);
       ROSE_ASSERT(val);
       rhsmult *= val->get_value();
-      osl_relation_p res =
+      scoplib_matrix_p res =
 	parseLinearExpression(mlhs, lhsmult, rhs, rhsmult, offset,
 			      iteratorsMap, parametersMap);
       return res;
@@ -1066,7 +1069,7 @@ AffineConverter::parseBinExpr(SgExpression* lhs,
       SgIntVal* val = isSgIntVal(mrhs);
       ROSE_ASSERT(val);
       lhsmult *= val->get_value();
-      osl_relation_p res =
+      scoplib_matrix_p res =
 	parseBinExpr(lhs, lhsmult, mlhs, rhsmult, offset,
 		     iteratorsMap, parametersMap);
       return res;
@@ -1074,38 +1077,38 @@ AffineConverter::parseBinExpr(SgExpression* lhs,
   // Less restrictive pattern: min/max
   else if (parseMinMaxExpression(lhs, &mlhs, &mrhs))
     {
-      osl_relation_p mat1 = parseBinExpr(mlhs, lhsmult,
+      scoplib_matrix_p mat1 = parseBinExpr(mlhs, lhsmult,
 					   rhs, rhsmult,
 					   offset,
 					   iteratorsMap, parametersMap);
-      osl_relation_p mat2 = parseBinExpr(mrhs, lhsmult,
+      scoplib_matrix_p mat2 = parseBinExpr(mrhs, lhsmult,
 					   rhs, rhsmult,
 					   offset,
 					   iteratorsMap, parametersMap);
-      osl_relation_p res = scoplib_matrix_concat(mat1, mat2);
-      osl_relation_free(mat1);
-      osl_relation_free(mat2);
+      scoplib_matrix_p res = scoplib_matrix_concat(mat1, mat2);
+      scoplib_matrix_free(mat1);
+      scoplib_matrix_free(mat2);
       return res;
     }
   else if (parseMinMaxExpression(rhs, &mlhs, &mrhs))
     {
-      osl_relation_p mat1 = parseBinExpr(lhs, lhsmult,
+      scoplib_matrix_p mat1 = parseBinExpr(lhs, lhsmult,
 					   mlhs, rhsmult,
 					   offset,
 					   iteratorsMap, parametersMap);
-      osl_relation_p mat2 = parseBinExpr(lhs, lhsmult,
+      scoplib_matrix_p mat2 = parseBinExpr(lhs, lhsmult,
 					   mrhs, rhsmult,
 					   offset,
 					   iteratorsMap, parametersMap);
-      osl_relation_p res = scoplib_matrix_concat(mat1, mat2);
-      osl_relation_free(mat1);
-      osl_relation_free(mat2);
+      scoplib_matrix_p res = scoplib_matrix_concat(mat1, mat2);
+      scoplib_matrix_free(mat1);
+      scoplib_matrix_free(mat2);
       return res;
     }
   // No pattern, simple affine expression.
   else
     {
-      osl_relation_p res =
+      scoplib_matrix_p res =
 	parseLinearExpression(lhs, lhsmult, rhs, rhsmult, offset,
 			      iteratorsMap, parametersMap);
       return res;
@@ -1186,7 +1189,7 @@ AffineConverter::parseMinMaxExpression(SgExpression* e,
  * NULL). return the scoplib_matrix representation (1 row always).
  *
  */
-osl_relation_p
+scoplib_matrix_p
 AffineConverter::parseLinearExpression(SgExpression* llhs,
 				       int lhsmult,
 				       SgExpression* lrhs,
@@ -1200,18 +1203,18 @@ AffineConverter::parseLinearExpression(SgExpression* llhs,
   int nbIter = iteratorsMap.size();
   int nbPar = parametersMap.size();
 
-  osl_relation_p res = osl_relation_malloc(1, nbIter + nbPar + 2);
-  SCOPVAL_set_si(res->m[0][0], 1);
+  scoplib_matrix_p res = scoplib_matrix_malloc(1, nbIter + nbPar + 2);
+  SCOPVAL_set_si(res->p[0][0], 1);
 
   convertLinearExpression(llhs, lhsmult, iteratorsMap, parametersMap, res);
   convertLinearExpression(lrhs, rhsmult, iteratorsMap, parametersMap, res);
   if (offset != 0)
     {
-      osl_int_t val; SCOPVAL_init(val); SCOPVAL_set_si(val, offset);
+      scoplib_int_t val; SCOPVAL_init(val); SCOPVAL_set_si(val, offset);
       /// DEBUG:
-      ROSE_ASSERT(nbIter + nbPar + 1 < res->nb_columns);
-      SCOPVAL_addto(res->m[0][nbIter + nbPar + 1],
-		    res->m[0][nbIter + nbPar + 1], val);
+      ROSE_ASSERT(nbIter + nbPar + 1 < res->NbColumns);
+      SCOPVAL_addto(res->p[0][nbIter + nbPar + 1],
+		    res->p[0][nbIter + nbPar + 1], val);
       SCOPVAL_clear(val);
     }
 
@@ -1224,11 +1227,11 @@ AffineConverter::parseLinearExpression(SgExpression* llhs,
  * an affine expression.
  *
  */
-osl_int_t
+scoplib_int_t
 AffineConverter::computeCoefficient(SgNode* e,
 				    SgVariableSymbol* symb)
 {
-  osl_int_t res;
+  scoplib_int_t res;
   SCOPVAL_init(res);
 
   SgBinaryOp* bop = isSgBinaryOp(e);
@@ -1251,8 +1254,8 @@ AffineConverter::computeCoefficient(SgNode* e,
     }
   else if (bop)
     {
-      osl_int_t lhs = computeCoefficient(bop->get_lhs_operand(), symb);
-      osl_int_t rhs = computeCoefficient(bop->get_rhs_operand(), symb);
+      scoplib_int_t lhs = computeCoefficient(bop->get_lhs_operand(), symb);
+      scoplib_int_t rhs = computeCoefficient(bop->get_rhs_operand(), symb);
       if (isSgAddOp(e))
 	SCOPVAL_addto(res, lhs, rhs);
       else if (isSgSubtractOp(e))
@@ -1266,13 +1269,13 @@ AffineConverter::computeCoefficient(SgNode* e,
     }
   else if (aop)
     {
-      osl_int_t val = computeCoefficient(aop->get_operand_i(), symb);
+      scoplib_int_t val = computeCoefficient(aop->get_operand_i(), symb);
       SCOPVAL_assign(res, val);
     }
   else if (mop)
     {
-      osl_int_t val = computeCoefficient(mop->get_operand_i(), symb);
-      osl_int_t mone; SCOPVAL_init(mone); SCOPVAL_set_si(mone, -1);
+      scoplib_int_t val = computeCoefficient(mop->get_operand_i(), symb);
+      scoplib_int_t mone; SCOPVAL_init(mone); SCOPVAL_set_si(mone, -1);
       SCOPVAL_assign(res, val);
       SCOPVAL_multo(res, res, mone);
       SCOPVAL_clear(mone);
@@ -1293,37 +1296,37 @@ AffineConverter::convertLinearExpression(SgExpression* e,
 					 iteratorsMap,
 					 std::map<SgVariableSymbol*, int>&
 					 parametersMap,
-					 osl_relation_p matrix)
+					 scoplib_matrix_p matrix)
 {
   if (e == NULL)
     return true;
-  osl_int_t zmult;
+  scoplib_int_t zmult;
   SCOPVAL_init(zmult);
   SCOPVAL_set_si(zmult, mult);
-  osl_int_t coeff;
+  scoplib_int_t coeff;
   SCOPVAL_init(coeff);
 
   // 1- Compute the coefficient of the scalar constant.
-  osl_int_t scalar;
+  scoplib_int_t scalar;
   SCOPVAL_init(scalar);
   scalar = computeCoefficient(e, NULL);
   SCOPVAL_multo(coeff, scalar, mult);
   /// DEBUG:
-  ROSE_ASSERT(matrix->nb_rows > 0);
-  SCOPVAL_addto(matrix->m[0][matrix->nb_columns - 1],
-		matrix->m[0][matrix->nb_columns - 1], coeff);
+  ROSE_ASSERT(matrix->NbRows > 0);
+  SCOPVAL_addto(matrix->p[0][matrix->NbColumns - 1],
+		matrix->p[0][matrix->NbColumns - 1], coeff);
 
   // 2- Iterate on all iterator symbols.
   std::map<SgVariableSymbol*, int>::const_iterator i;
   for (i = iteratorsMap.begin(); i != iteratorsMap.end(); ++i)
     {
       /// DEBUG:
-      ROSE_ASSERT(1 + i->second < matrix->nb_columns);
+      ROSE_ASSERT(1 + i->second < matrix->NbColumns);
       coeff = computeCoefficient(e, i->first);
       SCOPVAL_subtract(coeff, coeff, scalar);
       SCOPVAL_multo(coeff, coeff, zmult);
-      SCOPVAL_addto(matrix->m[0][1 + i->second],
-		    matrix->m[0][1 + i->second], coeff);
+      SCOPVAL_addto(matrix->p[0][1 + i->second],
+		    matrix->p[0][1 + i->second], coeff);
     }
 
   // 3- Iterate on all parameter symbols.
@@ -1331,12 +1334,12 @@ AffineConverter::convertLinearExpression(SgExpression* e,
   for (i = parametersMap.begin(); i != parametersMap.end(); ++i)
     {
       /// DEBUG:
-      ROSE_ASSERT(1 + nbIters + i->second < matrix->nb_columns);
+      ROSE_ASSERT(1 + nbIters + i->second < matrix->NbColumns);
       coeff = computeCoefficient(e, i->first);
       SCOPVAL_subtract(coeff, coeff, scalar);
       SCOPVAL_multo(coeff, coeff, zmult);
-      SCOPVAL_addto(matrix->m[0][1 + nbIters + i->second],
-		    matrix->m[0][1 + nbIters + i->second], coeff);
+      SCOPVAL_addto(matrix->p[0][1 + nbIters + i->second],
+		    matrix->p[0][1 + nbIters + i->second], coeff);
     }
 
   SCOPVAL_clear(coeff);

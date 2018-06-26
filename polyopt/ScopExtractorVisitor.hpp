@@ -21,8 +21,12 @@
 # define PLUTO_ROSE_SCOP_EXTRACTOR_VISITOR_HPP
 
 # include <AstTraversal.h>
+/*
 # include <polyopt/PolyRoseOptions.hpp>
 # include <polyopt/ScopParser.hpp>
+*/
+# include "PolyRoseOptions.hpp"
+# include "ScopParser.hpp"
 
 
 class ScopExtractorVisitor : public AstPrePostOrderTraversal {

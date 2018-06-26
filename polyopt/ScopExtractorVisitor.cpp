@@ -33,9 +33,14 @@
 
 
 #include <AstTraversal.h>
+/*
 #include <polyopt/ScopExtractorVisitor.hpp>
 #include <polyopt/SageNodeAnnotation.hpp>
 #include <polyopt/SageTools.hpp>
+*/
+#include "ScopExtractorVisitor.hpp"
+#include "SageNodeAnnotation.hpp"
+#include "SageTools.hpp"
 
 
 using namespace std;

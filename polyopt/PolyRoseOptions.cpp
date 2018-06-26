@@ -20,7 +20,8 @@
 #include <string.h>
 #include <stdio.h>
 #include <iostream>
-#include <polyopt/PolyRoseOptions.hpp>
+//#include <polyopt/PolyRoseOptions.hpp>
+#include "PolyRoseOptions.hpp"
 
 void
 PolyRoseOptions::initialize()
