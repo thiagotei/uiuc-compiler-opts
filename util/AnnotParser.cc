@@ -81,6 +81,7 @@ ICE::AnnotParser::collectPragmas (SgProject* proj, PragmaList_t& pragmas, const 
 }
 
 
+
 template <typename T>
 size_t ICE::AnnotParser::collectFortranTarget (SgProject* proj, TargetList_t& targets, const std::string& PRAGMA_NAME, std::vector< std::vector< T > > & pragmasinfo) 
 {

@@ -12,11 +12,13 @@
 #include <Result.hh>
 #include <Misc.hh>
 #include <dependence.hh>
+#include <SageInterfaceUIUC.hh>
 
 using namespace std;
 using namespace restructurer;
 
 namespace SI = SageInterface;
+namespace SIUI = ICE::SageInterfaceUIUC;
 
 namespace ICE
 {

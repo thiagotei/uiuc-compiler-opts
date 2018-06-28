@@ -179,7 +179,9 @@ ScopExtractor::inspectBottomUpFunctionBody(SgProject* project, SgNode* root)
     {
       SgPragmaDeclaration* pragmaStmt = isSgPragmaDeclaration(*i);
       std::string pragmaString(pragmaStmt->get_pragma()->get_pragma());
+      std::cout << "inspectBottomUpFunctionBody "<< pragmaString << endl;
       if((pragmaString.size() != 4) || (pragmaString.compare(0,4,"scop") != 0)) continue;
+      std::cout << "after "<< pragmaString << endl;
 
       SgStatement* stmt = getNextStatement(pragmaStmt);
   //       SageInterface::normalizeForLoopInitDeclaration(isSgForStatement(*i));

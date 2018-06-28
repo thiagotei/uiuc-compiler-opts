@@ -432,6 +432,29 @@ bool ICE::SageInterfaceUIUC::jamming(SgBasicBlock *& body, SgBasicBlock * orig_b
      SI::deepDelete(body);
 }
 
+bool ICE::SageInterfaceUIUC::addScopPragma(SgPragmaDeclaration* prag, SgPragmaDeclaration*& newpragbefor, 
+		SgPragmaDeclaration*& newpragmafter, SgForStatement * target_loop)
+{
+	// Create a new pragma scop
+	//
+	newpragbefor = SI::deepCopy<SgPragmaDeclaration>(prag);
+	SI::deepDelete(newpragbefor->get_pragma());
+	SgPragma * newpr = new SgPragma("scop");
+	newpragbefor->set_pragma(newpr);
+	SI::replaceStatement(prag,  newpragbefor);
+
+	// Create a new pragma endscop
+	newpragmafter = SB::buildPragmaDeclaration("endscop", prag->get_scope());
+	SI::insertStatementAfter(target_loop, newpragmafter);
+	
+	return true;
+}
+
+bool ICE::SageInterfaceUIUC::undoScopPragma(SgPragmaDeclaration* prag)
+{
+	return true;
+}
+
 //used by unroll and unrollandjam for C/C++
 bool ICE::SageInterfaceUIUC::loopUnrollAndJaming(SgForStatement* target_loop, 
         size_t unrollandjaming_factor, 

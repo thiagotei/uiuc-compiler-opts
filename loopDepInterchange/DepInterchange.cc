@@ -73,8 +73,24 @@ ICE::Result ICE::DepInterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 
 	std::vector<size_t> neworder = parseStringToNum<size_t>(pragmainfo[0], PRAGMA_DELIMITER);
 
+	//Needs to add the scop pragma around the loop
+	SgPragmaDeclaration *newpragbefor, *newpragmafter;
+	SIUI::addScopPragma(prag, newpragbefor, newpragmafter, isSgForStatement(s));
+	cout << "Created Scop pragmas" << endl;
+	
 	DependenceGraph orig_dep_graph;
 	bool legal = orig_dep_graph.isPermutationLegal(neworder);
+	orig_dep_graph.printDepSet(cout);
+
+	dep_set_t orig_dep_set = orig_dep_graph.getDepSet();
+
+	SgBasicBlock *root = isSgBasicBlock(orig_dep_graph.getRoot());
+	if (root == NULL) {
+		cout << "No proper SCoP is found in the input file." << endl;
+		return Result(false);
+	}
+
+	cout << "Legality uow " << legal << endl;
 
 	return interchange(s, neworder.size(), neworder);
 }

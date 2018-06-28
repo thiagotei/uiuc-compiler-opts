@@ -253,7 +253,8 @@ void restructurer::DependenceGraph::calculateDependence() {
     ROSE_ASSERT(project);
 
     PolyRoseOptions polyoptions;
-    polyoptions.setQuiet(true);
+//    polyoptions.setQuiet(true);
+    polyoptions.setQuiet(false);
     ScopExtractor extractor(project, polyoptions);
     vector<scoplib_scop_p> scops = extractor.getScoplibs();
 
@@ -265,7 +266,7 @@ void restructurer::DependenceGraph::calculateDependence() {
     dep_set_.clear();
 
     if (scops.size() == 0) {
-
+	cerr << "[DepGraph][calculateDependence] Not found any scops." << endl;
         root_ = NULL;
         return;
 
