@@ -26,7 +26,8 @@ namespace ICE
 
 		bool addScopPragma(SgPragmaDeclaration* prag, SgPragmaDeclaration*& newpragbefor,
 					SgPragmaDeclaration*& newpragmafter, SgForStatement * loop);
-		bool undoScopPragma(SgPragmaDeclaration* prag);
+		bool undoScopPragma(SgPragmaDeclaration* prag, SgPragmaDeclaration*& newpragbefor,
+					SgPragmaDeclaration*& newpragmafter);
 	}
 }
 

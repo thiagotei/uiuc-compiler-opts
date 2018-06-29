@@ -450,8 +450,13 @@ bool ICE::SageInterfaceUIUC::addScopPragma(SgPragmaDeclaration* prag, SgPragmaDe
 	return true;
 }
 
-bool ICE::SageInterfaceUIUC::undoScopPragma(SgPragmaDeclaration* prag)
+bool ICE::SageInterfaceUIUC::undoScopPragma(SgPragmaDeclaration* prag, SgPragmaDeclaration*& newpragbefor, 
+		SgPragmaDeclaration*& newpragmafter)
 {
+	SI::replaceStatement(newpragbefor, prag);
+	SI::removeStatement(newpragmafter);
+	SI::deepDelete(newpragbefor);
+	SI::deepDelete(newpragmafter);
 	return true;
 }
 
