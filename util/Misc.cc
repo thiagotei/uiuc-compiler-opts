@@ -11,6 +11,18 @@ size_t ICE::myfactorial (size_t n)
   return result;
 }
 
+size_t ICE::getLexicoRank(std::vector<size_t> input)
+{
+	size_t pos = input.size();
+	size_t final_pos = 0;
+	for(std::vector<size_t>::iterator it = input.begin(); it != input.end(); ++it) {
+		int min_v = pos-1 < *it ? pos-1 : *it;
+		final_pos += min_v * myfactorial(pos-1);
+		--pos;
+	}
+	return final_pos;
+}
+
 std::vector<size_t> ICE::getPermutationOrder( size_t n, size_t lexicoOrder)
 {
   size_t k = lexicoOrder;
