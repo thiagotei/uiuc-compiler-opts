@@ -25,7 +25,7 @@ namespace ICE
 	namespace LoriInterchangeUIUC
 	{
 		bool enable_debug = false;
-		static const std::string PRAGMA_NAME("uiuc_depinterchange");
+		static const std::string PRAGMA_NAME("uiuc_loriinterchange");
 		//Delimiter to the new order string in the annotation  
 		static const std::string PRAGMA_DELIMITER(",");
 
