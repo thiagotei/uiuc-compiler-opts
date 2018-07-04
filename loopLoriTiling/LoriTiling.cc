@@ -54,8 +54,34 @@ ICE::Result ICE::LoriTilingUIUC::tiling(SgPragmaDeclaration* prag)
 		}	
 		cout << endl;
 	}
+	size_t targetLevel = pragmainfo[0];
+	size_t factor = pragmainfo[1];
 
-	return tiling(s, pragmainfo[0], pragmainfo[1]);
+	SgPragmaDeclaration *newpragbefor, *newpragmafter;
+	SIUI::addScopPragma(prag, newpragbefor, newpragmafter, isSgForStatement(s));
+	cout << "Added Scop pragmas" << endl;
+	
+	DependenceGraph orig_dep_graph;
+	orig_dep_graph.printDepSet(cout);
+
+	dep_set_t orig_dep_set = orig_dep_graph.getDepSet();
+
+	SgBasicBlock *root = isSgBasicBlock(orig_dep_graph.getRoot());
+	SIUI::undoScopPragma(prag, newpragbefor, newpragmafter);
+	if (root == NULL) {
+		cout << "Tiling ABORTED! No proper SCoP is found in the input file." << endl;
+		return Result(false);
+	}
+
+	bool legal = orig_dep_graph.isTilingLegal(targetLevel - 1);
+	cout << "Legality: " << legal << endl;
+	if(legal) {
+		cout << "Legal!" << endl;
+		return tiling(s, targetLevel, factor);
+	} else {
+		cout <<  "NOT legal!" << endl;
+		return Result(false);
+	}
 }
 
 //Tile the n-level (starting from 1)

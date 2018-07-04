@@ -78,8 +78,13 @@ ICE::Result ICE::LoriInterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 
 	bool legal = orig_dep_graph.isPermutationLegal(neworder);
 	cout << "Legality: " << legal << endl;
-
-	return interchange(s, neworder.size(), neworder_lexirank);
+	if(legal) {
+		cout << "Legal!" << endl;
+		return interchange(s, neworder.size(), neworder_lexirank);
+	} else {
+		cout <<  "NOT legal!" << endl;
+		return Result(false);
+	}
 }
 
 template <typename T>
