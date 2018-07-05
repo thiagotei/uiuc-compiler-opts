@@ -100,6 +100,7 @@ T  ICE::stringToNumber ( const std::string &Text )
 	return ss >> result ? result : 0;
 }
 
+
 template size_t ICE::stringToNumber<size_t>( const std::string &Text);
 
 template int ICE::stringToNumber<int>( const std::string &Text);

@@ -28,6 +28,7 @@ namespace ICE
 					SgPragmaDeclaration*& newpragmafter, SgForStatement * loop);
 		bool undoScopPragma(SgPragmaDeclaration* prag, SgPragmaDeclaration*& newpragbefor,
 					SgPragmaDeclaration*& newpragmafter);
+		int getForLoopTripCount(SgForStatement *loop);
 	}
 }
 

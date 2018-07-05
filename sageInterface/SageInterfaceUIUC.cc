@@ -704,3 +704,41 @@ string ICE::SageInterfaceUIUC::findAvailVarName(const string& var_base_name, SgS
     
     return final_name;
 }
+
+int ICE::SageInterfaceUIUC::getForLoopTripCount(SgForStatement *loop) {
+
+    SgVariableSymbol *for_ierator;
+    SgExpression * lower_bound;
+    SgExpression * upper_bound;
+    SgExpression * stride;
+    bool success = SageInterface::getForLoopInformations(loop, for_ierator, lower_bound, upper_bound, stride);
+    if (success && for_ierator && lower_bound && upper_bound && stride) {
+        if (!for_ierator->get_type()->stripType()->isIntegerType()
+            || !lower_bound->get_type()->stripType()->isIntegerType()
+            || !upper_bound->get_type()->stripType()->isIntegerType()
+            || !stride->get_type()->stripType()->isIntegerType()
+            ) {
+            return -1;
+        }
+
+        // evaluateConstIntegerExpression has bug. it sometimes returns 0 when the result is not
+        SageInterface::const_int_expr_t lb = SageInterface::evaluateConstIntegerExpression(lower_bound);
+        SageInterface::const_int_expr_t ub = SageInterface::evaluateConstIntegerExpression(upper_bound);
+        SageInterface::const_int_expr_t st = SageInterface::evaluateConstIntegerExpression(stride);
+
+        if (lb.hasValue_ && ub.hasValue_ && st.hasValue_) {
+
+            int trip = ceil(static_cast<float>(static_cast<int>(ub.value_) + 1 - static_cast<int>(lb.value_))/static_cast<int>(st.value_));
+            //cout << (int) lb.value_ << " " << (int) ub.value_ << " " << (int) st.value_ << " " << trip << endl;
+
+            return trip;
+
+        }
+
+        return -1;
+
+    }
+
+    return -1;
+}
+
