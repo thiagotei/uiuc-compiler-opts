@@ -150,6 +150,9 @@ bool ICE::LoriDistributeUIUC::distribute(SgForStatement* loopNest, size_t target
             res = true;
         }
 
+        SageInterface::removeStatement(target_loop);
+        SageInterface::deepDelete(target_loop);
+
 	return res;
 }
 
