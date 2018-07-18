@@ -30,7 +30,7 @@ namespace ICE
  		void commandLineProcessing(std::vector<std::string> &argvList); 
 		Result unroll(SgPragmaDeclaration* prag);
 		Result unroll(SgStatement* s,  size_t factor);
-		size_t unrollAll(SgProject * project);
+		int unrollAll(SgProject * project);
 	}
 }	
 

@@ -10,28 +10,32 @@ int main(int argc, char ** argv)
 	ROSE_ASSERT(proj);
 
 	cout << "[ICE/LoriDistributeUIUC]..." << endl;
-	size_t count = ICE::LoriDistributeUIUC::distributeAll(proj);
+	int res = ICE::LoriDistributeUIUC::distributeAll(proj);
 
 	//TODO specify the output name.
 	proj->unparse();
 	cout << "[ICE/LoriDistributeUIUC] end" << endl;
 
-	return 0;
+	return res;
 }
 
-size_t ICE::LoriDistributeUIUC::distributeAll(SgProject * project) 
+int ICE::LoriDistributeUIUC::distributeAll(SgProject * project) 
 {
-	size_t num_tiled = 0;	
+	size_t num_tiled = 0;
+	int res = 0;
 	// Search for pragmas for C/C++
 	PragmaList_t pragmas;
 	if(AnnotParser::collectPragmas(project, pragmas, PRAGMA_NAME))
 	{
 		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i)
-			if(distribute(*i).isValid())
+			if(distribute(*i).isValid()) {
 				++num_tiled;
-
+			} else {
+				res = 1;
+				break;
+			}
 	}
-	return num_tiled;
+	return res;
 }
 
 ICE::Result ICE::LoriDistributeUIUC::distribute(SgPragmaDeclaration* prag) 

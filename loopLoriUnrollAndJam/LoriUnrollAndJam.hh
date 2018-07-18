@@ -33,7 +33,7 @@ namespace ICE
 		Result unrollandjam(SgPragmaDeclaration* prag);
 		Result unrollandjam(SgStatement* s, size_t targetLevel, size_t factor);
 		bool unrollandjam(SgForStatement* s, size_t targetLevel, size_t factor);
-		size_t unrollandjamAll(SgProject * project);
+		int unrollandjamAll(SgProject * project);
 	}
 }	
 

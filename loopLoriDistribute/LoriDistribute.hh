@@ -35,7 +35,7 @@ namespace ICE
 			const DependenceGraph &dep_graph);
 		bool distribute(SgForStatement* s, size_t targetLevel, vector<set<int> > &disjoint_sets,
 			const DependenceGraph &dep_graph);
-		size_t distributeAll(SgProject * project);
+		int distributeAll(SgProject * project);
 	}
 }	
 

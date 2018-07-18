@@ -10,28 +10,32 @@ int main(int argc, char ** argv)
 	ROSE_ASSERT(proj);
 
 	cout << "[ICE/LoriUnrollAndJamUIUC]..." << endl;
-	size_t count = ICE::LoriUnrollAndJamUIUC::unrollandjamAll(proj);
+	int res = ICE::LoriUnrollAndJamUIUC::unrollandjamAll(proj);
 
 	//TODO specify the output name.
 	proj->unparse();
 	cout << "[ICE/LoriUnrollAndJamUIUC] end" << endl;
 
-	return 0;
+	return res;
 }
 
-size_t ICE::LoriUnrollAndJamUIUC::unrollandjamAll(SgProject * project) 
+int ICE::LoriUnrollAndJamUIUC::unrollandjamAll(SgProject * project) 
 {
-	size_t num_tiled = 0;	
+	size_t num_tiled = 0;
+	int res = 0;
 	// Search for pragmas for C/C++
 	PragmaList_t pragmas;
 	if(AnnotParser::collectPragmas(project, pragmas, PRAGMA_NAME))
 	{
 		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i)
-			if(unrollandjam(*i).isValid())
+			if(unrollandjam(*i).isValid()) {
 				++num_tiled;
-
+			} else {
+				res = 1;
+				break;
+			}
 	}
-	return num_tiled;
+	return res;
 }
 
 //Tile the n-level (starting from 1)
