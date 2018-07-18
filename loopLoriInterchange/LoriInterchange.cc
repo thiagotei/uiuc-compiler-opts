@@ -10,28 +10,33 @@ int main(int argc, char ** argv)
 	ROSE_ASSERT(proj);
 
 	cout << "[ICE/LoriInterchangeUIUC]..." << endl;
-	size_t count = ICE::LoriInterchangeUIUC::interchangeAll(proj);
+	int res = ICE::LoriInterchangeUIUC::interchangeAll(proj);
 
 	//TODO specify the output name.
 	proj->unparse();
 	cout << "[ICE/LoriInterchangeUIUC] end" << endl;
 
-	return 0;
+	return res;
 }
 
-size_t ICE::LoriInterchangeUIUC::interchangeAll(SgProject * project) 
+int ICE::LoriInterchangeUIUC::interchangeAll(SgProject * project) 
 {
 	size_t num_tiled = 0;	
+	int res = 0;
 	// Search for pragmas for C/C++
 	PragmaList_t pragmas;
 	if(AnnotParser::collectPragmas(project, pragmas, PRAGMA_NAME))
 	{
 		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i)
-			if(interchange(*i).isValid())
+			if(interchange(*i).isValid()) {
 				++num_tiled;
+			} else {
+				res = 1;
+				break;
+			}
 
 	}
-	return num_tiled;
+	return res;
 }
 
 ICE::Result ICE::LoriInterchangeUIUC::interchange(SgPragmaDeclaration* prag) 

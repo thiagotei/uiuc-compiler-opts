@@ -33,7 +33,7 @@ namespace ICE
 		Result interchange(SgPragmaDeclaration* prag);
 		//Result interchange(SgStatement * s);
 		template <typename T> Result interchange(SgStatement* s,  size_t depth, T neworder);
-		size_t interchangeAll(SgProject * project);
+		int interchangeAll(SgProject * project);
 		bool loopLoriInterchange(SgForStatement* loop, size_t depth, size_t lexicoOrder);
 		bool loopLoriInterchange(SgForStatement* loop, size_t depth, const std::vector<size_t> &changedOrder);
 
