@@ -84,7 +84,7 @@ ICE::Result ICE::LoriDistributeUIUC::distribute(SgPragmaDeclaration* prag)
 		return distribute(s, targetLevel, disjoint_sets, orig_dep_graph);
 	} else {
 		cout <<  "NO distribute called!" << endl;
-		return Result(false);
+		return Result(true);
 	}
 }
 
