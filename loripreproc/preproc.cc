@@ -274,19 +274,19 @@ int main(int argc, char* argv[]) {
 
     project->unparse();
 
-    CommandlineProcessing::removeAllFileNamesExcept(args, files, string());
-    if (skip_interchange_tiling) {
-        args.push_back("--skipinterchangetiling");
-    }
-    args.push_back(new_file);
+    //CommandlineProcessing::removeAllFileNamesExcept(args, files, string());
+    //if (skip_interchange_tiling) {
+    //    args.push_back("--skipinterchangetiling");
+   // }
+    //args.push_back(new_file);
 
-    string cmd(args[0].substr(0, args[0].size() - 7) + "restructurer");
-    SgStringList::iterator itr = args.begin();
-    for (++itr; itr != args.end(); ++itr) {
-        cmd += " " + *itr;
-    }
+    //string cmd(args[0].substr(0, args[0].size() - 7) + "restructurer");
+    //SgStringList::iterator itr = args.begin();
+    //for (++itr; itr != args.end(); ++itr) {
+    //    cmd += " " + *itr;
+    //}
 
-    cout << "Execute: " << cmd.c_str() << endl;
-    return system(cmd.c_str());
+    //cout << "Execute: " << cmd.c_str() << endl;
+    return 0; //system(cmd.c_str());
 
 }
