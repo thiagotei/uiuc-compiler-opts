@@ -135,24 +135,44 @@ bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t ta
 
 				SgStatementPtrList stmts = target_body->get_statements();
 				SgForStatement *inner_loop = isSgForStatement(stmts[0]);
-				ROSE_ASSERT(inner_loop != NULL);
+				if (inner_loop == NULL) {
+					cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] inner_loop is NULL!" << endl;
+					return false;
+				}	
+				//ROSE_ASSERT(inner_loop != NULL);
 
 				SgBasicBlock *inner_scope = isSgBasicBlock(inner_loop->get_loop_body());
-				ROSE_ASSERT(inner_scope != NULL);
+				if (inner_scope == NULL) {
+					cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] inner_scope is NULL!" << endl;
+					return false;
+				}
+				//ROSE_ASSERT(inner_scope != NULL);
 
 //				cout << "OPA 4" << endl;
 				for (int j = 1; j < factor; ++j) {
 //					cout << "OPA 4.1" << endl;
 					SgBasicBlock *scope = isSgBasicBlock(stmts[j]);
-					ROSE_ASSERT(scope != NULL);
+					if (scope == NULL) {
+						cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] scope is NULL!" << endl;
+						return false;
+					}
+					//ROSE_ASSERT(scope != NULL);
 
 //					cout << "OPA 4.2" << endl;
 					SgForStatement *dup_loop = isSgForStatement(scope->get_traversalSuccessorByIndex(0));
-					ROSE_ASSERT(dup_loop != NULL);
+					if (dup_loop == NULL) {
+						cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] dup_loop is NULL!" << endl;
+						return false;
+					}
+					//ROSE_ASSERT(dup_loop != NULL);
 
 //					cout << "OPA 4.3" << endl;
 					SgBasicBlock *dup_scope = isSgBasicBlock(dup_loop->get_loop_body());
-					ROSE_ASSERT(dup_scope != NULL);
+					if (dup_scope == NULL) {
+						cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] dup_scope is NULL!" << endl;
+						return false;
+					}
+					//ROSE_ASSERT(dup_scope != NULL);
 
 //					cout << "OPA 4.4" << endl;
 					SgStatementPtrList dup_stmts = dup_scope->get_statements();
@@ -170,7 +190,11 @@ bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t ta
 
 				if (enclosing_body->get_numberOfTraversalSuccessors() == enclosing_size + 2) { // we have a residue loop
 					SgForStatement *residue_loop = isSgForStatement(enclosing_body->get_traversalSuccessorByIndex(enclosing_body->get_childIndex(target_loop) + 1));
-					ROSE_ASSERT(residue_loop != NULL);
+					if (residue_loop == NULL) {
+						cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] residue_loop is NULL!" << endl;
+						return false;
+					}
+					//ROSE_ASSERT(residue_loop != NULL);
 
 					residue_loop->set_for_init_stmt(SageBuilder::buildForInitStatement(SageBuilder::buildNullStatement()));
 					// need to fix this because ROSE's unrolling has a bug
