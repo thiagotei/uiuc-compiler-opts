@@ -37,6 +37,157 @@
 using namespace std;
 //using namespace restructurer;
 
+// Copied and replaced the asserts!
+bool ThiagogetForLoopInformations(
+  SgForStatement * for_loop,
+  SgVariableSymbol * & iterator,
+  SgExpression * & lower_bound,
+  SgExpression * & upper_bound,
+  SgExpression * & stride
+) {
+  /// \todo handle more case. For example: declaration in initialization
+  /// \todo replace most assertions by error messages and 'return false;'
+
+  iterator = NULL;
+  lower_bound = NULL;
+  upper_bound = NULL;
+  stride = NULL;
+
+  SgForInitStatement * for_init_stmt = for_loop->get_for_init_stmt();
+  const std::vector<SgStatement *> & init_stmts = for_init_stmt->get_init_stmt();
+
+  SgStatementPtrList &init_b = for_loop ->get_init_stmt();
+  if (init_b.size() !=1) { // We only handle one statement case
+	  cout << "Opa init size is bblah!"  << endl;
+  }
+
+  //assert(init_stmts.size() == 1);
+  //cout << "init_stmts size " << init_stmts.size() << endl;
+  //SageInterface::dumpInfo(init_stmts[0]);
+  //cout << "000000" << endl;
+  //SageInterface::dumpInfo(init_stmts[1]);
+  if(init_stmts.size() != 1) return false;
+  SgExprStatement * init_stmt = isSgExprStatement(init_stmts[0]);
+  if(init_stmt == NULL) return false;
+  SgExpression * init = init_stmt->get_expression();
+
+  SgAssignOp * assign_init = isSgAssignOp(init);
+  if(assign_init == NULL) return false;
+  SgVarRefExp * iterator_init_ref = isSgVarRefExp(assign_init->get_lhs_operand_i());
+  if(iterator_init_ref == NULL) return false;
+  iterator = iterator_init_ref->get_symbol();
+  if(iterator == NULL) return false;
+  lower_bound = assign_init->get_rhs_operand_i();
+
+  SgExprStatement * test_stmt = isSgExprStatement(for_loop->get_test());
+  if(test_stmt == NULL) return false;
+  SgExpression * test = test_stmt->get_expression();
+  SgBinaryOp * bin_test = isSgBinaryOp(test);
+  assert(bin_test);
+
+  SgExpression * lhs_exp = bin_test->get_lhs_operand_i();
+  while (isSgCastExp(lhs_exp)) lhs_exp = ((SgCastExp *)lhs_exp)->get_operand_i();
+  SgVarRefExp * lhs_var_ref = isSgVarRefExp(lhs_exp);
+  bool lhs_it = (lhs_var_ref != NULL) && (lhs_var_ref->get_symbol() == iterator);
+
+  SgExpression * rhs_exp = bin_test->get_rhs_operand_i();
+  while (isSgCastExp(rhs_exp)) rhs_exp = ((SgCastExp *)rhs_exp)->get_operand_i();
+  SgVarRefExp * rhs_var_ref = isSgVarRefExp(rhs_exp);
+  bool rhs_it = (rhs_var_ref != NULL) && (rhs_var_ref->get_symbol() == iterator);
+
+// DQ (4/21/2016): Replacing use of bitwise xor with something more approriate for logical types.
+// Note that the xor logica operator does not exist in C/C++ and that this is a case of using the
+// bitwise xor operator on boolean values (not a great idea).  Note that logical "a xor b" is 
+// equivalent to "!a != !b"  the use of "!" only make sure that the "!=" is applied to a boolean 
+// value.  Since these are boolean typed values we can use "a != b", directly.
+// assert(lhs_it xor rhs_it);
+  assert(lhs_it != rhs_it);
+
+  upper_bound = lhs_it ? bin_test->get_rhs_operand_i() : bin_test->get_lhs_operand_i();
+
+  bool inclusive;
+  bool reversed;
+
+  switch (test->variantT()) {
+    case V_SgGreaterOrEqualOp:
+      inclusive = lhs_it;
+      reversed = lhs_it;
+      break;
+    case V_SgGreaterThanOp:
+      inclusive = !lhs_it;
+      reversed = lhs_it;
+      break;
+    case V_SgLessOrEqualOp:
+      inclusive = lhs_it;
+      reversed = !lhs_it;
+      break;
+    case V_SgLessThanOp:
+      inclusive = !lhs_it;
+      reversed = !lhs_it;
+      break;
+    case V_SgEqualityOp:
+    case V_SgNotEqualOp:
+    default:
+      assert(false);
+  }
+
+  SgExpression * increment = for_loop->get_increment();
+  switch (increment->variantT()) {
+    case V_SgPlusPlusOp:
+      assert(!reversed);
+      stride = SageBuilder::buildIntVal(1);
+      break;
+    case V_SgMinusMinusOp:
+      assert(reversed);
+      stride = SageBuilder::buildIntVal(-1);
+      break;
+    case V_SgPlusAssignOp:
+    {
+      SgBinaryOp * bin_op = (SgBinaryOp *)increment;
+      SgVarRefExp * var_ref_lhs = isSgVarRefExp(bin_op->get_lhs_operand_i());
+      assert(var_ref_lhs != NULL && var_ref_lhs->get_symbol() == iterator);
+      stride = bin_op->get_rhs_operand_i();
+      break;
+    }
+    case V_SgMinusAssignOp:
+    {
+      SgBinaryOp * bin_op = (SgBinaryOp *)increment;
+      SgVarRefExp * var_ref_lhs = isSgVarRefExp(bin_op->get_lhs_operand_i());
+      assert(var_ref_lhs != NULL && var_ref_lhs->get_symbol() == iterator);
+      stride = bin_op->get_rhs_operand_i();
+      break;
+    }
+    case V_SgAssignOp:
+    {
+      SgAssignOp * assign_op = (SgAssignOp *)increment;
+      SgVarRefExp * inc_assign_lhs = isSgVarRefExp(assign_op->get_lhs_operand_i());
+      assert(inc_assign_lhs != NULL && inc_assign_lhs->get_symbol() == iterator);
+      SgBinaryOp * inc_assign_rhs = isSgBinaryOp(assign_op->get_rhs_operand_i());
+      if(inc_assign_rhs == NULL) return false;;
+      SgVarRefExp * inc_assign_rhs_lhs = isSgVarRefExp(inc_assign_rhs->get_lhs_operand_i());
+      if (inc_assign_rhs_lhs != NULL && inc_assign_rhs_lhs->get_symbol() == iterator)
+        stride = inc_assign_rhs->get_rhs_operand_i();
+      SgVarRefExp * inc_assign_rhs_rhs = isSgVarRefExp(inc_assign_rhs->get_rhs_operand_i());
+      if (inc_assign_rhs_rhs != NULL && inc_assign_rhs_rhs->get_symbol() == iterator)
+        stride = inc_assign_rhs->get_lhs_operand_i();
+      break;
+    }
+    default:
+      assert(false);
+  }
+
+  // DQ (7/19/2015): Added braces to avoid compiler warning about ambigious "else" case.
+     if (!inclusive)
+        {
+          if (reversed)
+               upper_bound = SageBuilder::buildAddOp(upper_bound, SageBuilder::buildIntVal(1));
+            else
+               upper_bound = SageBuilder::buildSubtractOp(upper_bound, SageBuilder::buildIntVal(1));
+        }
+
+  return true;
+}
+
 int main(int argc, char* argv[]) {
 
     SgStringList args = CommandlineProcessing::generateArgListFromArgcArgv(argc, argv);
@@ -155,6 +306,7 @@ int main(int argc, char* argv[]) {
 
                 SgForStatement *cur_loop = isSgForStatement(*l_itr);
 
+		//SageInterface::dumpInfo(cur_loop);
                 //SageInterface::forLoopNormalization(cur_loop);
                 SageInterface::splitVariableDeclaration(cur_loop);
 
@@ -162,7 +314,8 @@ int main(int argc, char* argv[]) {
                 SgExpression * lower_bound;
                 SgExpression * upper_bound;
                 SgExpression * stride;
-                bool success = SageInterface::getForLoopInformations(cur_loop, for_ierator, lower_bound, upper_bound, stride);
+                //bool success = SageInterface::getForLoopInformations(cur_loop, for_ierator, lower_bound, upper_bound, stride);
+                bool success = ThiagogetForLoopInformations(cur_loop, for_ierator, lower_bound, upper_bound, stride);
                 if (success) {
 
                     vector<SgVariableSymbol *> symbols = SageInterface::getSymbolsUsedInExpression(lower_bound);

@@ -205,6 +205,9 @@ bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t ta
 			}
 		}
 	}
+	if (res == false) {
+		cout << "Failed to unroll-jammed at level " << targetLevel << " with factor " << factor << endl;
+	}
 	return res;
 }
 
