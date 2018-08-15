@@ -13,7 +13,7 @@ int main(int argc, char ** argv)
 	int res = ICE::LoriDepAvailable::depavailableAll(proj);
 
 	//proj->unparse();
-	cout << "[ICE/LoriDepAvailable] end" << endl;
+	cout << "[ICE/LoriDepAvailable] end, Res " << res  << endl;
 
 	return res;
 }
