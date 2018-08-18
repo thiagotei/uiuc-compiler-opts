@@ -27,13 +27,15 @@ int ICE::LoriDistributeUIUC::distributeAll(SgProject * project)
 	PragmaList_t pragmas;
 	if(AnnotParser::collectPragmas(project, pragmas, PRAGMA_NAME))
 	{
-		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i)
-			if(distribute(*i).isValid()) {
+		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i) {
+			ICE::Result resopt = distribute(*i);
+			if(resopt.isValid()) {
 				++num_tiled;
 			} else {
-				res = 1;
+				res = resopt.getValue();
 				break;
 			}
+		}
 	}
 	return res;
 }
@@ -43,12 +45,12 @@ ICE::Result ICE::LoriDistributeUIUC::distribute(SgPragmaDeclaration* prag)
 //	SageInterface::dumpInfo(s);
 	vector<int> pragmainfo;
 	SgStatement* s = AnnotParser::processPragmaInfo (prag, PRAGMA_NAME, pragmainfo);
-	if(!s) return Result(false);	
+	if(!s) return Result(1);	
 
 	// Expects two infos to do the distribute.
 	if(pragmainfo.size() != 1) {
      		cerr<<"Error in loopLoriDistribute, not proper info on the pragma."<<endl;
-		return Result(false);
+		return Result(1);
 	}
 
 	if(enable_debug) {
@@ -74,7 +76,7 @@ ICE::Result ICE::LoriDistributeUIUC::distribute(SgPragmaDeclaration* prag)
 	SIUI::undoScopPragma(prag, newpragbefor, newpragmafter);
 	if (root == NULL) {
 		cout << "Distribute ABORTED! No proper SCoP is found in the input file." << endl;
-		return Result(false);
+		return Result(1);
 	}
 
 	vector<set<int> > disjoint_sets = orig_dep_graph.getDisjointStatmentSets();
@@ -84,7 +86,7 @@ ICE::Result ICE::LoriDistributeUIUC::distribute(SgPragmaDeclaration* prag)
 		return distribute(s, targetLevel, disjoint_sets, orig_dep_graph);
 	} else {
 		cout <<  "NO distribute called!" << endl;
-		return Result(true);
+		return Result(0);
 	}
 }
 
@@ -102,8 +104,11 @@ ICE::Result ICE::LoriDistributeUIUC::distribute(SgStatement* s, size_t targetLev
 		cerr << "[ICE/LoriDistributeUIUC/distribute] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
+	int ret = 1;
+	if (r) { ret = 0;}
+	else {ret = 1;}
 	
-	return Result(r);
+	return Result(ret);
 }
 
 

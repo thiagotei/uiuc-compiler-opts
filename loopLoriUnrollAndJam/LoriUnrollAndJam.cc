@@ -27,13 +27,15 @@ int ICE::LoriUnrollAndJamUIUC::unrollandjamAll(SgProject * project)
 	PragmaList_t pragmas;
 	if(AnnotParser::collectPragmas(project, pragmas, PRAGMA_NAME))
 	{
-		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i)
-			if(unrollandjam(*i).isValid()) {
+		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i) {
+			ICE::Result resopt = unrollandjam(*i);
+			if(resopt.isValid()) {
 				++num_tiled;
 			} else {
-				res = 1;
+				res = resopt.getValue();
 				break;
 			}
+		}
 	}
 	return res;
 }
@@ -44,12 +46,12 @@ ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgPragmaDeclaration* prag)
 //	SageInterface::dumpInfo(s);
 	vector<int> pragmainfo;
 	SgStatement* s = AnnotParser::processPragmaInfo (prag, PRAGMA_NAME, pragmainfo);
-	if(!s) return Result(false);	
+	if(!s) return Result(1);	
 
 	// Expects two infos to do the unrollandjam.
 	if(pragmainfo.size() != 2) {
      		cerr<<"Error in loopLoriUnrollAndJam, not proper info on the pragma."<<endl;
-		return Result(false);
+		return Result(1);
 	}
 
 	if(enable_debug) {
@@ -63,7 +65,7 @@ ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgPragmaDeclaration* prag)
 	size_t factor = pragmainfo[1];
 
 	ROSE_ASSERT(targetLevel >0);
-	if (factor <= 1) return Result(true);
+	if (factor <= 1) return Result(0);
 
 	SgPragmaDeclaration *newpragbefor, *newpragmafter;
 	SIUI::addScopPragma(prag, newpragbefor, newpragmafter, isSgForStatement(s));
@@ -78,7 +80,7 @@ ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgPragmaDeclaration* prag)
 	SIUI::undoScopPragma(prag, newpragbefor, newpragmafter);
 	if (root == NULL) {
 		cout << "UnrollAndJam ABORTED! No proper SCoP is found in the input file." << endl;
-		return Result(false);
+		return Result(1);
 	}
 
 	bool legal = orig_dep_graph.isUnrollAndJamLegal(targetLevel - 1, factor);
@@ -88,7 +90,7 @@ ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgPragmaDeclaration* prag)
 		return unrollandjam(s, targetLevel, factor);
 	} else {
 		cout <<  "NOT legal!" << endl;
-		return Result(false);
+		return Result(2);
 	}
 }
 
@@ -105,8 +107,11 @@ ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgStatement* s, size_t targe
 		cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
-	
-	return Result(r);
+	int ret = 1;
+	if (r) { ret = 0;}
+	else {ret = 1;}
+
+	return Result(ret);
 }
 
 

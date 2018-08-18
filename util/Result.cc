@@ -1,6 +1,6 @@
 #include "Result.hh"
 
-ICE::Result::Result(bool v) : valid_(v) 
+ICE::Result::Result(int v) : valid_(v) 
 {}
 
 ICE::Result::Result(const Result& r) 
@@ -12,6 +12,11 @@ ICE::Result::~Result()
 {}
 
 bool ICE::Result::isValid() const 
+{
+	return valid_ == 0;
+}
+
+int ICE::Result::getValue()
 {
 	return valid_;
 }

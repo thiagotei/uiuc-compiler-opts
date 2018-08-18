@@ -27,13 +27,15 @@ int ICE::LoriInterchangeUIUC::interchangeAll(SgProject * project)
 	PragmaList_t pragmas;
 	if(AnnotParser::collectPragmas(project, pragmas, PRAGMA_NAME))
 	{
-		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i)
-			if(interchange(*i).isValid()) {
+		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i) {
+			ICE::Result resopt = interchange(*i);
+			if(resopt.isValid()) {
 				++num_tiled;
 			} else {
-				res = 1;
+				res = resopt.getValue();
 				break;
 			}
+		}
 
 	}
 	return res;
@@ -44,12 +46,12 @@ ICE::Result ICE::LoriInterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 //	SageInterface::dumpInfo(s);
 	vector<string> pragmainfo;
 	SgStatement* s = AnnotParser::processPragmaInfo (prag, PRAGMA_NAME, pragmainfo);
-	if(!s) return Result(false);	
+	if(!s) return Result(1);	
 
 	// Expects two infos to do the tiling.
 	if(pragmainfo.size() != 1) {
      		cerr<<"Error in loopLoriInterchange, not proper info on the pragma."<<endl;
-		return Result(false);
+		return Result(1);
 	}
 
 	if(enable_debug) {
@@ -78,7 +80,7 @@ ICE::Result ICE::LoriInterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 	SIUI::undoScopPragma(prag, newpragbefor, newpragmafter);
 	if (root == NULL) {
 		cout << "Interchange ABORTED! No proper SCoP is found in the input file." << endl;
-		return Result(false);
+		return Result(1);
 	}
 
 	bool legal = orig_dep_graph.isPermutationLegal(neworder);
@@ -88,7 +90,7 @@ ICE::Result ICE::LoriInterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 		return interchange(s, neworder.size(), neworder_lexirank);
 	} else {
 		cout <<  "NOT legal!" << endl;
-		return Result(false);
+		return Result(2);
 	}
 }
 
@@ -106,8 +108,11 @@ ICE::Result ICE::LoriInterchangeUIUC::interchange(SgStatement* s,  size_t depth,
 		cerr << "[ICE/LoriInterchangeUIUC/interchange] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
-	
-	return Result(r);
+	int ret = 1;
+	if (r) { ret = 0;}
+	else {ret = 1;}
+
+	return Result(ret);
 }
 
 void ICE::LoriInterchangeUIUC::commandLineProcessing(std::vector<std::string> &argvList) {

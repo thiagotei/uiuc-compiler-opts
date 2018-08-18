@@ -26,13 +26,15 @@ int ICE::LoriDepAvailable::depavailableAll(SgProject * project)
 	PragmaList_t pragmas;
 	if(AnnotParser::collectPragmas(project, pragmas, PRAGMA_NAME))
 	{
-		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i)
-			if(depavailable(*i).isValid()) {
+		for (PragmaList_t::iterator i = pragmas.begin(); i != pragmas.end(); ++i) {
+			ICE::Result resopt = depavailable(*i);
+			if(resopt.isValid()) {
 				++num_tiled;
 			} else {
-				res = 1;
+				res = resopt.getValue();
 				break;
 			}
+		}
 	}
 	return res;
 }
@@ -43,7 +45,7 @@ ICE::Result ICE::LoriDepAvailable::depavailable(SgPragmaDeclaration* prag)
 //	SageInterface::dumpInfo(s);
 	vector<int> pragmainfo;
 	SgStatement* s = AnnotParser::processPragmaInfo (prag, PRAGMA_NAME, pragmainfo);
-	if(!s) return Result(false);	
+	if(!s) return Result(1);	
 
 	if(enable_debug) {
 		cout << "pragma info: ";
@@ -66,9 +68,9 @@ ICE::Result ICE::LoriDepAvailable::depavailable(SgPragmaDeclaration* prag)
 	SIUI::undoScopPragma(prag, newpragbefor, newpragmafter);
 	if (root == NULL) {
 		cout << "No proper SCoP is found in the input file." << endl;
-		return Result(false);
+		return Result(1);
 	} else {
-		return Result(true);
+		return Result(0);
 	}
 
 }
