@@ -1,0 +1,16 @@
+
+
+set(
+licm_src
+LoopICM.cc
+LoopICM.hh
+)
+
+include_directories(../util)
+include_directories(${ROSE_INC_PATH} ${Boost_INCLUDE_DIR})
+add_executable(loopICM ${licm_src})
+#add_library(loopInterchange SHARED ${interchange_src})
+target_link_libraries(loopICM util)
+target_link_libraries(loopICM rose)
+target_link_libraries(loopICM  ${Boost_LIBRARIES})
+

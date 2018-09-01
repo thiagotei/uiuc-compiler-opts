@@ -73,6 +73,7 @@ add_subdirectory(loopStripMine)
 add_subdirectory(loopUnroll)
 add_subdirectory(loopUnrollAndJam)
 add_subdirectory(loopInterchange)
+add_subdirectory(loopICM)
 add_subdirectory(util)
 
 
