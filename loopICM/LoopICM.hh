@@ -13,10 +13,13 @@
 #include <Misc.hh>
 #include <rose.h>
 #include <DefUseAnalysis.h>
+#include <SageInterfaceUIUC.hh>
 
 using namespace std;
 
 namespace SI = SageInterface;
+namespace SB = SageBuilder;
+namespace SIUI = ICE::SageInterfaceUIUC;
 
 namespace ICE
 {

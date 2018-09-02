@@ -13,7 +13,9 @@ int main(int argc, char ** argv)
 	size_t count = ICE::LoopICMUIUC::licmAll(proj);
 
 	//TODO specify the output name.
-	proj->unparse();
+	if (count > 0) {
+		proj->unparse();
+	}
 	cout << "[ICE/LoopICMUIUC] end" << endl;
 
 	return 0;
@@ -124,36 +126,158 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 //		NodeQuerySynthesizedAttributeType assoplist = NodeQuery::querySubTree(bodyblock, V_SgAssignOp);
 //		NodeQuerySynthesizedAttributeType::const_iterator it_assops = assoplist.begin();
 		SgStatementPtrList& stmts = bodyblock->get_statements();
+		vector<SgStatement* > rmstmts;
 
 		for(SgStatementPtrList::const_iterator st_it = stmts.begin(); st_it != stmts.end(); st_it++) {
-			cout << " type of stmt " << (*st_it)->class_name() << endl;
+			cout << endl << "### type of stmt " << (*st_it)->class_name() << endl;
+			if((*st_it)->variantT() == V_SgVariableDeclaration || (*st_it)->variantT() == V_SgExprStatement ) {
 
-			NodeQuerySynthesizedAttributeType varreflist = NodeQuery::querySubTree(*st_it, V_SgVarRefExp);
-			NodeQuerySynthesizedAttributeType::const_iterator it_varref = varreflist.begin();
-			for(; it_varref != varreflist.end(); ++it_varref) {
+				NodeQuerySynthesizedAttributeType varreflist = NodeQuery::querySubTree(*st_it, V_SgVarRefExp);
+				NodeQuerySynthesizedAttributeType::const_iterator it_varref = varreflist.begin();
+				vector<SgNode*> alldefs;
+				for(; it_varref != varreflist.end(); ++it_varref) {
 					SgVarRefExp * varRef = isSgVarRefExp(*it_varref);
-                	SgInitializedName* initName = isSgInitializedName(varRef->get_symbol()->get_declaration());
-                	std::string name = initName->get_qualified_name().str();
+					SgInitializedName* initName = isSgInitializedName(varRef->get_symbol()->get_declaration());
+					std::string name = initName->get_qualified_name().str();
 
 					std::cout<<"---------------------------------------------"<<std::endl;
-                	std::cout << "--- Var " << varRef->unparseToString() << std::endl;
-                	vector<SgNode* > vec = defuse->getDefFor(varRef, initName);
+					std::cout << "--- Var " << varRef->unparseToString() << std::endl;
+					vector<SgNode* > vec = defuse->getDefFor(varRef, initName);
 					if(vec.size() > 0) {
 						std::cout << vec.size() << " definition entry/entries for " << varRef->unparseToString() <<  
 							" @ line " << varRef->get_file_info()->get_line()<<":"<<varRef->get_file_info()->get_col() 
 							<< std::endl;
-						for (size_t j =0; j<vec.size(); j++)
+						size_t j =0;
+						cout<<vec[j]->class_name()<<" "<<vec[j]<<endl;
+						SgStatement * def_stmt = SageInterface::getEnclosingStatement(vec[j]);
+						ROSE_ASSERT(def_stmt);
+						cout<<def_stmt->unparseToString()<<"  @ line "<<def_stmt->get_file_info()->get_line()
+							<<":"<<def_stmt->get_file_info()->get_col() <<endl;
+
+						SgNode * commonancestor = SIUI::leastCommonAncestor(vec[j], (*st_it));
+						if(!commonancestor){ cerr<< "Error looking for common ancestor!"<<endl; return false;}
+						cout << endl << "least common ancestor " << commonancestor->class_name() << endl << commonancestor->unparseToString() << endl;
+			
+						alldefs.push_back(commonancestor);
+
+						/*for (size_t j =0; j<vec.size(); j++)
 						{
 							cout<<vec[j]->class_name()<<" "<<vec[j]<<endl;
 							SgStatement * def_stmt = SageInterface::getEnclosingStatement(vec[j]);
 							ROSE_ASSERT(def_stmt);
 							cout<<def_stmt->unparseToString()<<"  @ line "<<def_stmt->get_file_info()->get_line()
 								<<":"<<def_stmt->get_file_info()->get_col() <<endl;
+							if(j>1) {
+								if(SI::isAncestor(younger, vec[j])) {
+									younger = vec[j];
+									cout << "new younger !" << def_stmt->unparseToString() << endl;
+								}
+							}
+						}*/
+					} else {
+						cerr << "Aborting LICM for current loop nest! One variable could not found at least one definition!" <<endl;
+						return false;
+					}
+				}
+				
+				if (alldefs.size() > 0) {
+					cout << "Starting loop is ancestor: len " << alldefs.size() << endl;
+					SgNode * commonancestor = alldefs[0];
+					for (size_t j =1; j<alldefs.size(); j++) {
+						cout << "_______________" << endl;
+						if(SI::isAncestor(commonancestor, alldefs[j])) {
+							commonancestor = alldefs[j];
+							cout << endl <<"Cur ancestor " << commonancestor->unparseToString() << endl;
+						} else {
+							cout << endl << "Nothing change" << endl;
+						}
+						cout << endl << "current ancestor " << commonancestor->class_name() << endl << commonancestor->unparseToString() << endl;
+					}
+					cout << endl << "Common ancestor " << commonancestor->class_name() << endl << commonancestor->unparseToString() << endl;
+					cout << "&&&&&&&&" << endl;
+					if (commonancestor) {
+						if(isSgForStatement(commonancestor)) {
+							SgForStatement * fordest = isSgForStatement(commonancestor);
+							SgBasicBlock * bodydest = isSgBasicBlock(fordest->get_loop_body());
+							if(!bodydest) {cerr << "Error, expecting BasicBlock as loop body!" <<endl; return false;}
+							
+							if(bodyblock == bodydest) { cout << "Body dest is the same!" << endl; continue;}
+
+							//SgStatementPtrList& stmtsdest = bodydest->get_statements();
+							//if(stmtsdest.begin() != stmtsdest.end()) {
+								//SI::removeStatement(*st_it);
+								//SI::insertStatementBefore(*(stmtsdest.begin()),*st_it);
+								SgStatement* new_stmt = SI::copyStatement(*st_it);
+								SI::insertStatementBeforeFirstNonDeclaration(new_stmt, bodydest, true);
+								rmstmts.push_back(*st_it);
+								cout << "Moved the stmt up!" << endl;
+							//}
 						}
 					}
+				} else {
+					cerr << "No defs found for the RHS!" << endl;
+				}
 			}
 		}
+		vector<SgStatement*>::iterator it_rm= rmstmts.begin();
+		for(; it_rm != rmstmts.end(); ++it_rm) {
+			SI::removeStatement(*it_rm);
+			cout << "Removed stmt" << endl;
+		}
+/*
+				cout << "Stage 1" << endl << std::flush;
+				Get all defs from RHS of the stmt and get their leastCommonAncestor
+				if (alldefs.size() > 0) {
+					SgNode* posstmt = NULL;
 
+					cout << "Stage 180" << endl << std::flush;
+					SgStatement * def_stmt = SageInterface::getEnclosingStatement(alldefs[0]);
+					ROSE_ASSERT(def_stmt);
+					Find where to put the statement
+					if(alldefs.size() > 1) {
+						cout << "Stage 185" << endl << std::flush;
+						SgNode* commonancestor = def_stmt;
+						if (def_stmt->variantT() == V_SgForStatement) {
+							SgForStatement * def_for = isSgForStatement(def_stmt);
+							ROSE_ASSERT(def_for);
+							commonancestor = def_for->get_loop_body();
+						}
+						for (size_t j =1; j<alldefs.size(); j++) {
+							SgStatement * def_stmt_tmp = SageInterface::getEnclosingStatement(alldefs[j]);
+							SgNode * curr_def = def_stmt_tmp;
+							cout << "Stage 195" << endl << std::flush;
+							if (def_stmt_tmp->variantT() == V_SgForStatement) {
+								SgForStatement * def_for = isSgForStatement(def_stmt_tmp);
+								ROSE_ASSERT(def_for);
+								cout << "Stage 199" << endl << std::flush;
+								curr_def = def_for->get_loop_body();
+								cout << "Stage 200" << endl << std::flush;
+							}
+							cout << "def "<< j << " " << commonancestor->class_name() << " " << curr_def->class_name() << " " << curr_def->unparseToString() << endl << std::flush;
+							bool aAnsb = SI::isAncestor(commonancestor, curr_def);
+							if (aAnsb) {
+								cout << "1st is enclosing is ancestor of the second enclosing" << endl;
+								commonancestor = curr_def;
+							} else {
+								cout << "1st is NOT enclosing is ancestor of the second enclosing" << endl;
+							}
+							commonancestor = SIUI::leastCommonAncestor(commonancestor, curr_def);
+							if(!commonancestor){ cerr<< "Error looking for common ancestor!"<<endl; return false;}
+							cout << endl <<"Cur ancestor " << commonancestor->unparseToString() << endl;
+						}
+						cout << endl << "Common ancestor " << commonancestor->class_name() << endl << commonancestor->unparseToString() << endl;
+						cout << "&&&&&&&&" << endl;
+					} else{
+						posstmt = alldefs[0];
+					}
+					move stmt just after the definition!
+					SI::insertStatementAfter(*(st_it_out-1), *st_it);
+				} else {
+					cerr << "No defs found for the RHS!" << endl;
+				}
+			}
+		}
+*/
 		//const SgStatementPtrList & stmts = body->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST. If I add statement to the scope it does show up on this list.
 
 		/*Rose_STL_Container<SgNode*> assoplist = NodeQuery::querySubTree(bodyblock, V_SgExpression);
@@ -183,7 +307,7 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 		}*/
 	}
 
-	return false;
+	return true;
 }
 
 void ICE::LoopICMUIUC::commandLineProcessing(std::vector<std::string> &argvList) {

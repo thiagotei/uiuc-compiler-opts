@@ -676,3 +676,17 @@ string ICE::SageInterfaceUIUC::findAvailVarName(const string& var_base_name, SgS
     
     return final_name;
 }
+
+
+SgNode* ICE::SageInterfaceUIUC::leastCommonAncestor(SgNode* a, SgNode* b) {
+	// Find the closest node which is an ancestor of both a and b
+	vector<SgNode*> ancestorsOfA;
+	for (SgNode* p = a; p; p = p->get_parent()) ancestorsOfA.push_back(p);
+	while (b) {
+		vector<SgNode*>::const_iterator i = std::find(ancestorsOfA.begin(), ancestorsOfA.end(), b);
+		if (i != ancestorsOfA.end()) return *i;
+		b = b->get_parent();
+	}
+	return NULL;
+}
+
