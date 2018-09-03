@@ -166,20 +166,6 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 			
 						alldefs.push_back(commonancestor);
 
-						/*for (size_t j =0; j<vec.size(); j++)
-						{
-							cout<<vec[j]->class_name()<<" "<<vec[j]<<endl;
-							SgStatement * def_stmt = SageInterface::getEnclosingStatement(vec[j]);
-							ROSE_ASSERT(def_stmt);
-							cout<<def_stmt->unparseToString()<<"  @ line "<<def_stmt->get_file_info()->get_line()
-								<<":"<<def_stmt->get_file_info()->get_col() <<endl;
-							if(j>1) {
-								if(SI::isAncestor(younger, vec[j])) {
-									younger = vec[j];
-									cout << "new younger !" << def_stmt->unparseToString() << endl;
-								}
-							}
-						}*/
 					} else {
 						cerr << "Aborting LICM for current loop nest!"<< varRef->unparseToString() << " @ line " 
 							<< varRef->get_file_info()->get_line() <<":"<<
@@ -213,15 +199,10 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 							
 							if(bodyblock == bodydest) { cout << "Body dest is the same!" << endl; continue;}
 
-							//SgStatementPtrList& stmtsdest = bodydest->get_statements();
-							//if(stmtsdest.begin() != stmtsdest.end()) {
-								//SI::removeStatement(*st_it);
-								//SI::insertStatementBefore(*(stmtsdest.begin()),*st_it);
-								SgStatement* new_stmt = SI::copyStatement(*st_it);
-								SI::insertStatementBeforeFirstNonDeclaration(new_stmt, bodydest, true);
-								rmstmts.push_back(*st_it);
-								cout << "Moved the stmt up!" << endl;
-							//}
+							SgStatement* new_stmt = SI::copyStatement(*st_it);
+							SI::insertStatementBeforeFirstNonDeclaration(new_stmt, bodydest, true);
+							rmstmts.push_back(*st_it);
+							cout << "Moved the stmt up!" << endl;
 						}
 					}
 				} else {
@@ -234,87 +215,6 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 			SI::removeStatement(*it_rm);
 			if(enable_debug){cout << "Removed stmt" << endl;}
 		}
-/*
-				cout << "Stage 1" << endl << std::flush;
-				Get all defs from RHS of the stmt and get their leastCommonAncestor
-				if (alldefs.size() > 0) {
-					SgNode* posstmt = NULL;
-
-					cout << "Stage 180" << endl << std::flush;
-					SgStatement * def_stmt = SageInterface::getEnclosingStatement(alldefs[0]);
-					ROSE_ASSERT(def_stmt);
-					Find where to put the statement
-					if(alldefs.size() > 1) {
-						cout << "Stage 185" << endl << std::flush;
-						SgNode* commonancestor = def_stmt;
-						if (def_stmt->variantT() == V_SgForStatement) {
-							SgForStatement * def_for = isSgForStatement(def_stmt);
-							ROSE_ASSERT(def_for);
-							commonancestor = def_for->get_loop_body();
-						}
-						for (size_t j =1; j<alldefs.size(); j++) {
-							SgStatement * def_stmt_tmp = SageInterface::getEnclosingStatement(alldefs[j]);
-							SgNode * curr_def = def_stmt_tmp;
-							cout << "Stage 195" << endl << std::flush;
-							if (def_stmt_tmp->variantT() == V_SgForStatement) {
-								SgForStatement * def_for = isSgForStatement(def_stmt_tmp);
-								ROSE_ASSERT(def_for);
-								cout << "Stage 199" << endl << std::flush;
-								curr_def = def_for->get_loop_body();
-								cout << "Stage 200" << endl << std::flush;
-							}
-							cout << "def "<< j << " " << commonancestor->class_name() << " " << curr_def->class_name() << " " << curr_def->unparseToString() << endl << std::flush;
-							bool aAnsb = SI::isAncestor(commonancestor, curr_def);
-							if (aAnsb) {
-								cout << "1st is enclosing is ancestor of the second enclosing" << endl;
-								commonancestor = curr_def;
-							} else {
-								cout << "1st is NOT enclosing is ancestor of the second enclosing" << endl;
-							}
-							commonancestor = SIUI::leastCommonAncestor(commonancestor, curr_def);
-							if(!commonancestor){ cerr<< "Error looking for common ancestor!"<<endl; return false;}
-							cout << endl <<"Cur ancestor " << commonancestor->unparseToString() << endl;
-						}
-						cout << endl << "Common ancestor " << commonancestor->class_name() << endl << commonancestor->unparseToString() << endl;
-						cout << "&&&&&&&&" << endl;
-					} else{
-						posstmt = alldefs[0];
-					}
-					move stmt just after the definition!
-					SI::insertStatementAfter(*(st_it_out-1), *st_it);
-				} else {
-					cerr << "No defs found for the RHS!" << endl;
-				}
-			}
-		}
-*/
-		//const SgStatementPtrList & stmts = body->generateStatementList();//this generates a copy of the list and do not change from/to any change on the AST. If I add statement to the scope it does show up on this list.
-
-		/*Rose_STL_Container<SgNode*> assoplist = NodeQuery::querySubTree(bodyblock, V_SgExpression);
-		Rose_STL_Container<SgNode*>::const_iterator it_assops = assoplist.begin();
-		for(; it_assops != assoplist.end(); ++it_assops) {
-			SgExpression * expr = isSgExpression(*it_assops);
-			if(!expr) { continue;}
-
-			cout << "assignops"  <<  endl;
-			*//*SgExpression * rhs = IsSgExpression(*it_assops->get_rhs_operand());
-			if(!rhs) { continue;}
-			SgExpression * lhs = IsSgExpression(*it_assops->get_lhs_operand());
-			if(!lhs) { continue;}
-			cout << "rhs " << rhs->unparseToString();
-			cout << "lhs " << lhs->unparseToString();
-			*/
-			/*
-			SgAssignOp * assignop = isSgAssignOp(*it_assops);
-			if(!assignop) { continue;}
-
-			std::vector <SgVarRefExp* > usedVarRefsInRhs;
-			SageInterface::collectVarRefs ( assignop->get_rhs_operand(), usedVarRefsInRhs );
-			for (size_t k=0; k< usedVarRefsInRhs.size(); k++)
-			{
-				cout<< "found used in assignment rhs" << usedVarRefsInRhs[k]->get_symbol()-> get_name()<<endl;
-			}
-		}*/
 	}
 
 	return true;
@@ -327,17 +227,6 @@ void ICE::LoopICMUIUC::commandLineProcessing(std::vector<std::string> &argvList)
     cout<<"Enabling debugging mode for licm functions..."<<endl;
     enable_debug= true;
   }
-
-/*  if (CommandlineProcessing::isOptionWithParameter(argvList,"-rose:tiling:","target_level", target_level, true))
-  {	
-    cout<<"Target level is " << target_level << endl;	
-  }
-
-  if (CommandlineProcessing::isOptionWithParameter (argvList,"-rose:tiling:","tile_size", tile_size, true))
-  {	
-    cout<<"Tile size is " << tile_size << endl;	
-  }
-*/
 
   // keep --help option after processing, let other modules respond also
   if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
