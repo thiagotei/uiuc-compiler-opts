@@ -181,7 +181,9 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 							}
 						}*/
 					} else {
-						cerr << "Aborting LICM for current loop nest! One variable could not found at least one definition!" <<endl;
+						cerr << "Aborting LICM for current loop nest!"<< varRef->unparseToString() << " @ line " 
+							<< varRef->get_file_info()->get_line() <<":"<<
+						     varRef->get_file_info()->get_col() << " could not be found at least one definition!" <<endl;
 						return false;
 					}
 				}
