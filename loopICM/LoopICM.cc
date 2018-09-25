@@ -6,16 +6,17 @@ int main(int argc, char ** argv)
 	vector<string> argvList(argv, argv+argc);
 	ICE::LoopICMUIUC::commandLineProcessing(argvList);	
 	
-	SgProject * proj = frontend(argvList);
-	ROSE_ASSERT(proj);
+	//SgProject * proj = frontend(argvList);
+	ICE::LoopICMUIUC::project = frontend(argvList);
+	ROSE_ASSERT(ICE::LoopICMUIUC::project);
 
 	cout << "[ICE/LoopICMUIUC]..." << endl;
-	size_t count = ICE::LoopICMUIUC::licmAll(proj);
+	size_t count = ICE::LoopICMUIUC::licmAll(ICE::LoopICMUIUC::project);
 
 	//TODO specify the output name.
-	if (count > 0) {
-		proj->unparse();
-	}
+//	if (count > 0) {
+		ICE::LoopICMUIUC::project->unparse();
+//	}
 	cout << "[ICE/LoopICMUIUC] end" << endl;
 
 	return 0;
@@ -26,9 +27,7 @@ size_t ICE::LoopICMUIUC::licmAll(SgProject * project)
 	size_t num_tiled = 0;	
 	TargetList_t targets;
 
-	defuse = new DefUseAnalysis(project);
 	bool debug = false;
-	defuse->run(false);
 
 	std::vector< std::vector<string> > pragmasinfo;
 	if (SageInterface::is_Fortran_language()) 
@@ -79,7 +78,34 @@ ICE::Result ICE::LoopICMUIUC::licm(SgStatement* s)
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
 		cout << "[ICE/LoopICMUIUC/licm] For loop" << endl;
 		//SageInterface::loopICM(for_loop, depth, neworder);		
-		r = licm(for_loop);		
+		int stmtsmoved = 0;
+		int moved = 0;
+		//int file_idx = 0;
+		//do {
+			defuse = new DefUseAnalysis(project);
+			defuse->run(false);
+		 	moved = licm(for_loop);		
+			stmtsmoved += moved;
+			cout << "Moved "<< moved << " statments. Total "<< stmtsmoved <<endl;
+			/*SgFile &file = project->get_file(0);
+			string file_name = file.get_sourceFileNameWithoutPath();
+			stringstream ss;
+			ss << "tmp_"<< file_name << "." << file_idx<< ".tmp";
+			string out_file_name(ss.str());
+			file.set_unparse_output_filename(out_file_name);
+			if(moved > 0) {
+				cout << "La vai unparse" << endl << flush;
+				project->unparse();
+			}
+			++file_idx;*/
+			delete defuse;
+		//} while(moved != 0);
+
+		if (stmtsmoved > 0) {
+			r = true;
+		} else {
+			r = false;
+		}
 	} else if (SgFortranDo * do_loop = isSgFortranDo(s)) {
 		cout << "[ICE/LoopICMUIUC/licm] Do loop" << endl;
 		r = licm(do_loop);
@@ -97,7 +123,7 @@ bool ICE::LoopICMUIUC::licm(SgFortranDo* loop)
 	return false;
 }
 
-bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
+int ICE::LoopICMUIUC::licm(SgForStatement* loop)
 {
 	
 	// Find loops
@@ -106,6 +132,7 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 	// get higher the statment could go
 	// change position of the stmt.
 	
+	int stmtsmoved = 0;
 	NodeQuerySynthesizedAttributeType loopsList = NodeQuery::querySubTree(loop, V_SgForStatement);
 	NodeQuerySynthesizedAttributeType::const_iterator it_loops = loopsList.begin();
 	for(; it_loops != loopsList.end(); ++it_loops) {
@@ -139,10 +166,17 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 					SgVarRefExp * varRef = isSgVarRefExp(*it_varref);
 					SgInitializedName* initName = isSgInitializedName(varRef->get_symbol()->get_declaration());
 					std::string name = initName->get_qualified_name().str();
+					SgNode * varRefParent = varRef->get_parent();
 
 					if(enable_debug) {
 						std::cout<<"---------------------------------------------"<<std::endl;
 						std::cout << "--- Var " << varRef->unparseToString() << std::endl;
+						std::cout << "parent:  " << varRefParent->class_name() << std::endl;
+					}
+					if(isSgDotExp(varRefParent)) {
+						// TODO be conservative and only check teh most LHS of a SgDotExp.
+						cout << "WARNING! this is dangerous! Skipping the struct fields" << endl;
+						continue;
 					}
 					vector<SgNode* > vec = defuse->getDefFor(varRef, initName);
 					if(vec.size() > 0) {
@@ -167,7 +201,7 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 						alldefs.push_back(commonancestor);
 
 					} else {
-						cerr << "Aborting LICM for current loop nest!"<< varRef->unparseToString() << " @ line " 
+						cerr << "Aborting LICM for current loop nest! "<< varRef->unparseToString() << " @ line " 
 							<< varRef->get_file_info()->get_line() <<":"<<
 						     varRef->get_file_info()->get_col() << " could not be found at least one definition!" <<endl;
 						return false;
@@ -202,7 +236,7 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 							SgStatement* new_stmt = SI::copyStatement(*st_it);
 							SI::insertStatementBeforeFirstNonDeclaration(new_stmt, bodydest, true);
 							rmstmts.push_back(*st_it);
-							cout << "Moved the stmt up!" << endl;
+							cout << "Moved the stmt up! " << endl;
 						}
 					}
 				} else {
@@ -212,12 +246,13 @@ bool ICE::LoopICMUIUC::licm(SgForStatement* loop)
 		}
 		vector<SgStatement*>::iterator it_rm= rmstmts.begin();
 		for(; it_rm != rmstmts.end(); ++it_rm) {
+			++stmtsmoved;
 			SI::removeStatement(*it_rm);
 			if(enable_debug){cout << "Removed stmt" << endl;}
 		}
 	}
 
-	return true;
+	return stmtsmoved;
 }
 
 void ICE::LoopICMUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
@@ -232,7 +267,7 @@ void ICE::LoopICMUIUC::commandLineProcessing(std::vector<std::string> &argvList)
   if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
       (CommandlineProcessing::isOption (argvList,"-help","",false)))
   {
-    cout<<"UIUC Interchange-specific options"<<endl;
+    cout<<"UIUC LICM-specific options"<<endl;
     cout<<"Usage: loopICM [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
     cout<<"\t-rose:licm:enable_debug                   run licm in a debugging mode"<<endl;

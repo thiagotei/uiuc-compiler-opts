@@ -27,6 +27,7 @@ namespace ICE
 	{
 		bool enable_debug = false;
 		DFAnalysis *defuse;
+		SgProject * project;
 		static const std::string PRAGMA_NAME("uiuc_licm");
 		//Delimiter to the new order string in the annotation  
 		static const std::string PRAGMA_DELIMITER(",");
@@ -37,7 +38,7 @@ namespace ICE
 		Result licm(SgPragmaDeclaration* prag);
 		Result licm(SgStatement* prag);
 		bool licm(SgFortranDo* loop);
-		bool licm(SgForStatement* loop);
+		int licm(SgForStatement* loop);
 
 	}
 }	
