@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 2.8 FATAL_ERROR)
-project(ice-rose)
+project(uiuc-compiler-opts)
 
 if(NOT BOOST_ROOT)
 	message(SEND_ERROR "ERROR! -DBOOST_ROOT=<...> must be defined!")
 endif()
 
-#SET(CMAKE_SKIP_BUILD_RPATH  FALSE)
-#SET(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+SET(CMAKE_SKIP_BUILD_RPATH  FALSE)
+SET(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(Boost_NO_SYSTEM_PATHS ON)
 
@@ -76,4 +76,6 @@ add_subdirectory(loopInterchange)
 add_subdirectory(loopICM)
 add_subdirectory(util)
 
-
+#install(TARGETS loopTiling/loopTiling loopStripMine/loopStripMine DESTINATION bin)
+#install(FILES  DESTINATION include)
+#install()

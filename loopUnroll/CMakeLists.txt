@@ -16,4 +16,7 @@ target_sources(loopUnroll
 target_link_libraries(loopUnroll util)
 target_link_libraries(loopUnroll rose)
 target_link_libraries(loopUnroll  ${Boost_LIBRARIES})
-
+install(TARGETS loopUnroll
+	ARCHIVE DESTINATION lib
+	LIBRARY DESTINATION lib
+	RUNTIME DESTINATION bin)
