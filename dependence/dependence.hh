@@ -2,6 +2,7 @@
 #define DEPENDENCE_HH
 
 #include <candl/candl.h>
+#include <candl/ddv.h>
 #include <scoplib/scop.h>
 
 #include <set>

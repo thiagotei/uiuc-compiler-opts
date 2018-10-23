@@ -1,0 +1,29 @@
+diff -crB candl-0.6.2/include/candl/ddv.h /shared/pocc/pocc-1.1/analyzers/candl/include/candl/ddv.h
+*** candl-0.6.2/include/candl/ddv.h	2012-03-12 11:19:38.000000000 -0500
+--- /shared/pocc/pocc-1.1/analyzers/candl/include/candl/ddv.h	2017-04-27 05:36:38.594321600 -0500
+***************
+*** 209,214 ****
+--- 209,217 ----
+  int
+  candl_loops_are_permutable(CandlProgram* program, CandlDependence* deps,
+  			   int loop_id1, int loop_id2);
++ 
++ CandlDDV*
++ candl_ddv_create_from_dep(CandlDependence* dep, int loop_id, int ddv_size);
+      
+  
+  
+diff -crB candl-0.6.2/source/ddv.c /shared/pocc/pocc-1.1/analyzers/candl/source/ddv.c
+*** candl-0.6.2/source/ddv.c	2012-03-12 11:19:37.000000000 -0500
+--- /shared/pocc/pocc-1.1/analyzers/candl/source/ddv.c	2017-04-27 05:36:16.886412200 -0500
+***************
+*** 343,349 ****
+   * and target of the statement, according to the dependence polyhedron.
+   *
+   */
+- static
+  CandlDDV*
+  candl_ddv_create_from_dep(CandlDependence* dep, int loop_id, int ddv_size)
+  {
+--- 343,348 ----
+
