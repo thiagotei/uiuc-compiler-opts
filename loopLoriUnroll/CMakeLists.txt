@@ -23,4 +23,8 @@ target_link_libraries(loopLoriUnroll util)
 target_link_libraries(loopLoriUnroll rose)
 #target_link_libraries(loopLoriUnroll candl scoplib cloog-isl past pluto pocc pocc-utils clasttools clastannotation uuid)
 target_link_libraries(loopLoriUnroll  ${Boost_LIBRARIES})
+install(TARGETS loopLoriUnroll
+	ARCHIVE DESTINATION lib
+	LIBRARY DESTINATION lib
+	RUNTIME DESTINATION bin)
 

@@ -16,4 +16,8 @@ target_sources(loopStripMine
 target_link_libraries(loopStripMine util)
 target_link_libraries(loopStripMine rose)
 target_link_libraries(loopStripMine  ${Boost_LIBRARIES})
+install(TARGETS loopStripMine
+	ARCHIVE DESTINATION lib
+	LIBRARY DESTINATION lib
+	RUNTIME DESTINATION bin)
 

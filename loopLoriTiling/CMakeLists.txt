@@ -22,4 +22,7 @@ target_link_libraries(loopLoriTiling util dependence polyopt)
 target_link_libraries(loopLoriTiling rose)
 target_link_libraries(loopLoriTiling candl scoplib cloog-isl past pluto pocc pocc-utils clasttools clastannotation uuid)
 target_link_libraries(loopLoriTiling  ${Boost_LIBRARIES})
-
+install(TARGETS loopLoriTiling
+	ARCHIVE DESTINATION lib
+	LIBRARY DESTINATION lib
+	RUNTIME DESTINATION bin)

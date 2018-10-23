@@ -23,12 +23,12 @@ namespace ICE
                 bool loopUnrollAndJaming(SgForStatement* target_loop, size_t unrollandjaming_factor, SgPragmaDeclaration * prag, const bool jam, bool& needFringe, const bool enable_debug);
                 bool jamming(SgBasicBlock *& body, SgBasicBlock * orig_body, SgSymbol * varsym, size_t unroll_factor, const bool enable_debug);
                 bool foundVar(SgNode * node, SgSymbol * varsym);
-
 		bool addScopPragma(SgPragmaDeclaration* prag, SgPragmaDeclaration*& newpragbefor,
 					SgPragmaDeclaration*& newpragmafter, SgForStatement * loop);
 		bool undoScopPragma(SgPragmaDeclaration* prag, SgPragmaDeclaration*& newpragbefor,
 					SgPragmaDeclaration*& newpragmafter);
 		int getForLoopTripCount(SgForStatement *loop);
+		SgNode* leastCommonAncestor(SgNode* a, SgNode* b);
 	}
 }
 

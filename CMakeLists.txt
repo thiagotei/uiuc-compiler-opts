@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 2.8 FATAL_ERROR)
-project(ice-rose)
+project(uiuc-compiler-opts)
 
 if(NOT BOOST_ROOT)
 	message(SEND_ERROR "ERROR! -DBOOST_ROOT=<...> must be defined!")
 endif()
 
-#SET(CMAKE_SKIP_BUILD_RPATH  FALSE)
-#SET(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+SET(CMAKE_SKIP_BUILD_RPATH  FALSE)
+SET(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(Boost_NO_SYSTEM_PATHS ON)
 
@@ -75,13 +75,13 @@ add_subdirectory(loopStripMine)
 add_subdirectory(loopUnroll)
 add_subdirectory(loopUnrollAndJam)
 add_subdirectory(loopInterchange)
-#add_subdirectory(loopICM)
+add_subdirectory(loopICM)
 add_subdirectory(util)
 
 # IF LORE
-#link_directories("/usr/local/lib")
 #set(POCC_ROOT "/shared/pocc/pocc-1.1")
 if(POCC_ROOT)
+	message(STATUS "** PoCC Root Path ${POCC_ROOT}")
 	if(EXISTS POCC_ROOT)
 		message(SEND_ERROR "POCC_ROOT ERROR! ${POCC_ROOT} does not exist!")
 	endif()

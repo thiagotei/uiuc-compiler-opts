@@ -22,4 +22,7 @@ target_link_libraries(loopLoriUnrollAndJam util dependence polyopt)
 target_link_libraries(loopLoriUnrollAndJam rose)
 target_link_libraries(loopLoriUnrollAndJam candl scoplib cloog-isl past pluto pocc pocc-utils clasttools clastannotation uuid)
 target_link_libraries(loopLoriUnrollAndJam  ${Boost_LIBRARIES})
-
+install(TARGETS loopLoriUnrollAndJam
+	ARCHIVE DESTINATION lib
+	LIBRARY DESTINATION lib
+	RUNTIME DESTINATION bin)

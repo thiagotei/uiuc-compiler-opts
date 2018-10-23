@@ -13,4 +13,7 @@ add_executable(loopInterchange ${interchange_src})
 target_link_libraries(loopInterchange util)
 target_link_libraries(loopInterchange rose)
 target_link_libraries(loopInterchange  ${Boost_LIBRARIES})
-
+install(TARGETS loopInterchange
+	ARCHIVE DESTINATION lib
+	LIBRARY DESTINATION lib
+	RUNTIME DESTINATION bin)
