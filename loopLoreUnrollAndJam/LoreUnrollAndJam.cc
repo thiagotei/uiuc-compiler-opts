@@ -1,25 +1,25 @@
-#include "LoriUnrollAndJam.hh"
+#include "LoreUnrollAndJam.hh"
 
 
 int main(int argc, char ** argv)
 {
 	vector<string> argvList(argv, argv+argc);
-	ICE::LoriUnrollAndJamUIUC::commandLineProcessing(argvList);	
+	ICE::LoreUnrollAndJamUIUC::commandLineProcessing(argvList);	
 	
 	SgProject * proj = frontend(argvList);
 	ROSE_ASSERT(proj);
 
-	cout << "[ICE/LoriUnrollAndJamUIUC]..." << endl;
-	int res = ICE::LoriUnrollAndJamUIUC::unrollandjamAll(proj);
+	cout << "[ICE/LoreUnrollAndJamUIUC]..." << endl;
+	int res = ICE::LoreUnrollAndJamUIUC::unrollandjamAll(proj);
 
 	//TODO specify the output name.
 	proj->unparse();
-	cout << "[ICE/LoriUnrollAndJamUIUC] end" << endl;
+	cout << "[ICE/LoreUnrollAndJamUIUC] end" << endl;
 
 	return res;
 }
 
-int ICE::LoriUnrollAndJamUIUC::unrollandjamAll(SgProject * project) 
+int ICE::LoreUnrollAndJamUIUC::unrollandjamAll(SgProject * project) 
 {
 	size_t num_tiled = 0;
 	int res = 0;
@@ -41,7 +41,7 @@ int ICE::LoriUnrollAndJamUIUC::unrollandjamAll(SgProject * project)
 }
 
 //Tile the n-level (starting from 1)
-ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgPragmaDeclaration* prag) 
+ICE::Result ICE::LoreUnrollAndJamUIUC::unrollandjam(SgPragmaDeclaration* prag) 
 {
 //	SageInterface::dumpInfo(s);
 	vector<int> pragmainfo;
@@ -50,7 +50,7 @@ ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgPragmaDeclaration* prag)
 
 	// Expects two infos to do the unrollandjam.
 	if(pragmainfo.size() != 2) {
-     		cerr<<"Error in loopLoriUnrollAndJam, not proper info on the pragma."<<endl;
+     		cerr<<"Error in loopLoreUnrollAndJam, not proper info on the pragma."<<endl;
 		return Result(1);
 	}
 
@@ -95,16 +95,16 @@ ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgPragmaDeclaration* prag)
 }
 
 //Tile the n-level (starting from 1)
-ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgStatement* s, size_t targetLevel, size_t factor)
+ICE::Result ICE::LoreUnrollAndJamUIUC::unrollandjam(SgStatement* s, size_t targetLevel, size_t factor)
 {
 	bool r;
 //	SageInterface::dumpInfo(s);
 
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
-		cout << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] For loop " << targetLevel  << " " << factor << endl;
+		cout << "[ICE/LoreUnrollAndJamUIUC/unrollandjam] For loop " << targetLevel  << " " << factor << endl;
 		r = unrollandjam(for_loop, targetLevel, factor);
 	} else {
-		cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] ERROR! SgStatement not a For neither a Do loop!" << endl;	
+		cerr << "[ICE/LoreUnrollAndJamUIUC/unrollandjam] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
 	int ret = 1;
@@ -115,7 +115,7 @@ ICE::Result ICE::LoriUnrollAndJamUIUC::unrollandjam(SgStatement* s, size_t targe
 }
 
 
-bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t targetLevel, size_t factor)
+bool ICE::LoreUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t targetLevel, size_t factor)
 {
 	bool res = false;
 	SgBasicBlock* enclosing_body = isSgBasicBlock(loopNest->get_parent());
@@ -141,14 +141,14 @@ bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t ta
 				SgStatementPtrList stmts = target_body->get_statements();
 				SgForStatement *inner_loop = isSgForStatement(stmts[0]);
 				if (inner_loop == NULL) {
-					cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] inner_loop is NULL!" << endl;
+					cerr << "[ICE/LoreUnrollAndJamUIUC/unrollandjam] inner_loop is NULL!" << endl;
 					return false;
 				}	
 				//ROSE_ASSERT(inner_loop != NULL);
 
 				SgBasicBlock *inner_scope = isSgBasicBlock(inner_loop->get_loop_body());
 				if (inner_scope == NULL) {
-					cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] inner_scope is NULL!" << endl;
+					cerr << "[ICE/LoreUnrollAndJamUIUC/unrollandjam] inner_scope is NULL!" << endl;
 					return false;
 				}
 				//ROSE_ASSERT(inner_scope != NULL);
@@ -158,7 +158,7 @@ bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t ta
 //					cout << "OPA 4.1" << endl;
 					SgBasicBlock *scope = isSgBasicBlock(stmts[j]);
 					if (scope == NULL) {
-						cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] scope is NULL!" << endl;
+						cerr << "[ICE/LoreUnrollAndJamUIUC/unrollandjam] scope is NULL!" << endl;
 						return false;
 					}
 					//ROSE_ASSERT(scope != NULL);
@@ -166,7 +166,7 @@ bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t ta
 //					cout << "OPA 4.2" << endl;
 					SgForStatement *dup_loop = isSgForStatement(scope->get_traversalSuccessorByIndex(0));
 					if (dup_loop == NULL) {
-						cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] dup_loop is NULL!" << endl;
+						cerr << "[ICE/LoreUnrollAndJamUIUC/unrollandjam] dup_loop is NULL!" << endl;
 						return false;
 					}
 					//ROSE_ASSERT(dup_loop != NULL);
@@ -174,7 +174,7 @@ bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t ta
 //					cout << "OPA 4.3" << endl;
 					SgBasicBlock *dup_scope = isSgBasicBlock(dup_loop->get_loop_body());
 					if (dup_scope == NULL) {
-						cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] dup_scope is NULL!" << endl;
+						cerr << "[ICE/LoreUnrollAndJamUIUC/unrollandjam] dup_scope is NULL!" << endl;
 						return false;
 					}
 					//ROSE_ASSERT(dup_scope != NULL);
@@ -196,7 +196,7 @@ bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t ta
 				if (enclosing_body->get_numberOfTraversalSuccessors() == enclosing_size + 2) { // we have a residue loop
 					SgForStatement *residue_loop = isSgForStatement(enclosing_body->get_traversalSuccessorByIndex(enclosing_body->get_childIndex(target_loop) + 1));
 					if (residue_loop == NULL) {
-						cerr << "[ICE/LoriUnrollAndJamUIUC/unrollandjam] residue_loop is NULL!" << endl;
+						cerr << "[ICE/LoreUnrollAndJamUIUC/unrollandjam] residue_loop is NULL!" << endl;
 						return false;
 					}
 					//ROSE_ASSERT(residue_loop != NULL);
@@ -217,9 +217,9 @@ bool ICE::LoriUnrollAndJamUIUC::unrollandjam(SgForStatement* loopNest, size_t ta
 }
 
 
-void ICE::LoriUnrollAndJamUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
+void ICE::LoreUnrollAndJamUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
 
-  if (CommandlineProcessing::isOption (argvList,"-rose:loriunrollandjam:","enable_debug",true))
+  if (CommandlineProcessing::isOption (argvList,"-rose:loreunrollandjam:","enable_debug",true))
   {
     cout<<"Enabling debugging mode for unrollandjam functions..."<<endl;
     enable_debug= true;
@@ -240,10 +240,10 @@ void ICE::LoriUnrollAndJamUIUC::commandLineProcessing(std::vector<std::string> &
   if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
       (CommandlineProcessing::isOption (argvList,"-help","",false)))
   {
-    cout<<"UIUC LoriUnrollAndJam-specific options"<<endl;
-    cout<<"Usage: loopLoriUnrollAndJam [OPTION]... FILENAME..."<<endl;
+    cout<<"UIUC LoreUnrollAndJam-specific options"<<endl;
+    cout<<"Usage: loopLoreUnrollAndJam [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
-    cout<<"\t-rose:loriunrollandjam:enable_debug                   run tiling in a debugging mode"<<endl;
+    cout<<"\t-rose:loreunrollandjam:enable_debug                   run tiling in a debugging mode"<<endl;
     cout <<"---------------------------------------------------------------"<<endl;
   }
 }

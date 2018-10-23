@@ -1,25 +1,25 @@
-#include "LoriInterchange.hh"
+#include "LoreInterchange.hh"
 
 
 int main(int argc, char ** argv)
 {
 	vector<string> argvList(argv, argv+argc);
-	ICE::LoriInterchangeUIUC::commandLineProcessing(argvList);	
+	ICE::LoreInterchangeUIUC::commandLineProcessing(argvList);	
 	
 	SgProject * proj = frontend(argvList);
 	ROSE_ASSERT(proj);
 
-	cout << "[ICE/LoriInterchangeUIUC]..." << endl;
-	int res = ICE::LoriInterchangeUIUC::interchangeAll(proj);
+	cout << "[ICE/LoreInterchangeUIUC]..." << endl;
+	int res = ICE::LoreInterchangeUIUC::interchangeAll(proj);
 
 	//TODO specify the output name.
 	proj->unparse();
-	cout << "[ICE/LoriInterchangeUIUC] end" << endl;
+	cout << "[ICE/LoreInterchangeUIUC] end" << endl;
 
 	return res;
 }
 
-int ICE::LoriInterchangeUIUC::interchangeAll(SgProject * project) 
+int ICE::LoreInterchangeUIUC::interchangeAll(SgProject * project) 
 {
 	size_t num_tiled = 0;	
 	int res = 0;
@@ -41,7 +41,7 @@ int ICE::LoriInterchangeUIUC::interchangeAll(SgProject * project)
 	return res;
 }
 
-ICE::Result ICE::LoriInterchangeUIUC::interchange(SgPragmaDeclaration* prag) 
+ICE::Result ICE::LoreInterchangeUIUC::interchange(SgPragmaDeclaration* prag) 
 {
 //	SageInterface::dumpInfo(s);
 	vector<string> pragmainfo;
@@ -50,7 +50,7 @@ ICE::Result ICE::LoriInterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 
 	// Expects two infos to do the tiling.
 	if(pragmainfo.size() != 1) {
-     		cerr<<"Error in loopLoriInterchange, not proper info on the pragma."<<endl;
+     		cerr<<"Error in loopLoreInterchange, not proper info on the pragma."<<endl;
 		return Result(1);
 	}
 
@@ -95,17 +95,17 @@ ICE::Result ICE::LoriInterchangeUIUC::interchange(SgPragmaDeclaration* prag)
 }
 
 template <typename T>
-ICE::Result ICE::LoriInterchangeUIUC::interchange(SgStatement* s,  size_t depth, T neworder) 
+ICE::Result ICE::LoreInterchangeUIUC::interchange(SgStatement* s,  size_t depth, T neworder) 
 {
 	bool r;
 //	SageInterface::dumpInfo(s);
 
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
-		cout << "[ICE/LoriInterchangeUIUC/interchange] For loop" << endl;
+		cout << "[ICE/LoreInterchangeUIUC/interchange] For loop" << endl;
 		r = SI::loopInterchange(for_loop, depth, neworder);		
-		//r = loopLoriInterchange(for_loop, depth, neworder);		
+		//r = loopLoreInterchange(for_loop, depth, neworder);		
 	} else {
-		cerr << "[ICE/LoriInterchangeUIUC/interchange] ERROR! SgStatement not a For neither a Do loop!" << endl;	
+		cerr << "[ICE/LoreInterchangeUIUC/interchange] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
 	int ret = 1;
@@ -115,7 +115,7 @@ ICE::Result ICE::LoriInterchangeUIUC::interchange(SgStatement* s,  size_t depth,
 	return Result(ret);
 }
 
-void ICE::LoriInterchangeUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
+void ICE::LoreInterchangeUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
 
   if (CommandlineProcessing::isOption (argvList,"-rose:interchange:","enable_debug",true))
   {
@@ -138,8 +138,8 @@ void ICE::LoriInterchangeUIUC::commandLineProcessing(std::vector<std::string> &a
   if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
       (CommandlineProcessing::isOption (argvList,"-help","",false)))
   {
-    cout<<"UIUC LoriInterchange-specific options"<<endl;
-    cout<<"Usage: loopLoriInterchange [OPTION]... FILENAME..."<<endl;
+    cout<<"UIUC LoreInterchange-specific options"<<endl;
+    cout<<"Usage: loopLoreInterchange [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
     cout<<"\t-rose:depinterchange:enable_debug                   run interchange in a debugging mode"<<endl;
     cout <<"---------------------------------------------------------------"<<endl;
@@ -153,7 +153,7 @@ void ICE::LoriInterchangeUIUC::commandLineProcessing(std::vector<std::string> &a
  * Return 0 if everything is correct, 1 otherwise. 
  */
 template <typename N>
-int ICE::LoriInterchangeUIUC::checkNewOrder(std::vector<N> neworder)
+int ICE::LoreInterchangeUIUC::checkNewOrder(std::vector<N> neworder)
 {
 	std::sort(neworder.begin(), neworder.end());
 	N inc = 0;
@@ -170,9 +170,9 @@ int ICE::LoriInterchangeUIUC::checkNewOrder(std::vector<N> neworder)
 	return ret;
 }
 
-template int ICE::LoriInterchangeUIUC::checkNewOrder<size_t> (std::vector<size_t> neworder);
+template int ICE::LoreInterchangeUIUC::checkNewOrder<size_t> (std::vector<size_t> neworder);
 
-//template ICE::Result ICE::LoriInterchangeUIUC::interchange < const std::vector<size_t>& > (SgStatement* s, size_t depth, const std::vector<size_t> &neworder);
+//template ICE::Result ICE::LoreInterchangeUIUC::interchange < const std::vector<size_t>& > (SgStatement* s, size_t depth, const std::vector<size_t> &neworder);
 
-template ICE::Result ICE::LoriInterchangeUIUC::interchange < size_t > (SgStatement* s, size_t depth, size_t neworder);
+template ICE::Result ICE::LoreInterchangeUIUC::interchange < size_t > (SgStatement* s, size_t depth, size_t neworder);
 

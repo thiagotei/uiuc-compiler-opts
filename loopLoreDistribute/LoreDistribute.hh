@@ -22,16 +22,20 @@ namespace SIUI = ICE::SageInterfaceUIUC;
 
 namespace ICE
 {
-	namespace LoriDepAvailable 
+	namespace LoreDistributeUIUC
 	{
 		bool enable_debug = false;
-		static const std::string PRAGMA_NAME("uiuc_loridepavailable");
+		static const std::string PRAGMA_NAME("uiuc_loredistribute");
 		//Delimiter to the new order string in the annotation  
 		static const std::string PRAGMA_DELIMITER(",");
 
  		void commandLineProcessing(std::vector<std::string> &argvList); 
-		Result depavailable(SgPragmaDeclaration* prag);
-		int depavailableAll(SgProject * project);
+		Result distribute(SgPragmaDeclaration* prag);
+		Result distribute(SgStatement* s, size_t targetLevel, vector<set<int> > &disjoint_sets,
+			const DependenceGraph &dep_graph);
+		bool distribute(SgForStatement* s, size_t targetLevel, vector<set<int> > &disjoint_sets,
+			const DependenceGraph &dep_graph);
+		int distributeAll(SgProject * project);
 	}
 }	
 

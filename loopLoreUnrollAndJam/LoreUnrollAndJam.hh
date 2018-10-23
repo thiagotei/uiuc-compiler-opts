@@ -22,10 +22,10 @@ namespace SIUI = ICE::SageInterfaceUIUC;
 
 namespace ICE
 {
-	namespace LoriUnrollAndJamUIUC
+	namespace LoreUnrollAndJamUIUC
 	{
 		bool enable_debug = false;
-		static const std::string PRAGMA_NAME("uiuc_loriunrollandjam");
+		static const std::string PRAGMA_NAME("uiuc_loreunrollandjam");
 		//Delimiter to the new order string in the annotation  
 		static const std::string PRAGMA_DELIMITER(",");
 

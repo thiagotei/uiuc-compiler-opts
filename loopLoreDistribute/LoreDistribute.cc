@@ -1,25 +1,25 @@
-#include "LoriDistribute.hh"
+#include "LoreDistribute.hh"
 
 
 int main(int argc, char ** argv)
 {
 	vector<string> argvList(argv, argv+argc);
-	ICE::LoriDistributeUIUC::commandLineProcessing(argvList);	
+	ICE::LoreDistributeUIUC::commandLineProcessing(argvList);	
 	
 	SgProject * proj = frontend(argvList);
 	ROSE_ASSERT(proj);
 
-	cout << "[ICE/LoriDistributeUIUC]..." << endl;
-	int res = ICE::LoriDistributeUIUC::distributeAll(proj);
+	cout << "[ICE/LoreDistributeUIUC]..." << endl;
+	int res = ICE::LoreDistributeUIUC::distributeAll(proj);
 
 	//TODO specify the output name.
 	proj->unparse();
-	cout << "[ICE/LoriDistributeUIUC] end" << endl;
+	cout << "[ICE/LoreDistributeUIUC] end" << endl;
 
 	return res;
 }
 
-int ICE::LoriDistributeUIUC::distributeAll(SgProject * project) 
+int ICE::LoreDistributeUIUC::distributeAll(SgProject * project) 
 {
 	size_t num_tiled = 0;
 	int res = 0;
@@ -40,7 +40,7 @@ int ICE::LoriDistributeUIUC::distributeAll(SgProject * project)
 	return res;
 }
 
-ICE::Result ICE::LoriDistributeUIUC::distribute(SgPragmaDeclaration* prag) 
+ICE::Result ICE::LoreDistributeUIUC::distribute(SgPragmaDeclaration* prag) 
 {
 //	SageInterface::dumpInfo(s);
 	vector<int> pragmainfo;
@@ -49,7 +49,7 @@ ICE::Result ICE::LoriDistributeUIUC::distribute(SgPragmaDeclaration* prag)
 
 	// Expects two infos to do the distribute.
 	if(pragmainfo.size() != 1) {
-     		cerr<<"Error in loopLoriDistribute, not proper info on the pragma."<<endl;
+     		cerr<<"Error in loopLoreDistribute, not proper info on the pragma."<<endl;
 		return Result(1);
 	}
 
@@ -90,7 +90,7 @@ ICE::Result ICE::LoriDistributeUIUC::distribute(SgPragmaDeclaration* prag)
 	}
 }
 
-ICE::Result ICE::LoriDistributeUIUC::distribute(SgStatement* s, size_t targetLevel,
+ICE::Result ICE::LoreDistributeUIUC::distribute(SgStatement* s, size_t targetLevel,
 	vector<set<int> > &disjoint_sets,
 	const DependenceGraph &dep_graph)
 {
@@ -98,10 +98,10 @@ ICE::Result ICE::LoriDistributeUIUC::distribute(SgStatement* s, size_t targetLev
 //	SageInterface::dumpInfo(s);
 
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
-		cout << "[ICE/LoriDistributeUIUC/distribute] For loop " << targetLevel  << " " << disjoint_sets.size()<< endl;
+		cout << "[ICE/LoreDistributeUIUC/distribute] For loop " << targetLevel  << " " << disjoint_sets.size()<< endl;
 		r = distribute(for_loop, targetLevel, disjoint_sets, dep_graph);
 	} else {
-		cerr << "[ICE/LoriDistributeUIUC/distribute] ERROR! SgStatement not a For neither a Do loop!" << endl;	
+		cerr << "[ICE/LoreDistributeUIUC/distribute] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
 	int ret = 1;
@@ -112,7 +112,7 @@ ICE::Result ICE::LoriDistributeUIUC::distribute(SgStatement* s, size_t targetLev
 }
 
 
-bool ICE::LoriDistributeUIUC::distribute(SgForStatement* loopNest, size_t targetLevel, vector<set<int> > &disjoint_sets,
+bool ICE::LoreDistributeUIUC::distribute(SgForStatement* loopNest, size_t targetLevel, vector<set<int> > &disjoint_sets,
 	const DependenceGraph &dep_graph)
 {
 	bool res = false;
@@ -166,9 +166,9 @@ bool ICE::LoriDistributeUIUC::distribute(SgForStatement* loopNest, size_t target
 }
 
 
-void ICE::LoriDistributeUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
+void ICE::LoreDistributeUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
 
-  if (CommandlineProcessing::isOption (argvList,"-rose:loridistribute:","enable_debug",true))
+  if (CommandlineProcessing::isOption (argvList,"-rose:loredistribute:","enable_debug",true))
   {
     cout<<"Enabling debugging mode for distribute functions..."<<endl;
     enable_debug= true;
@@ -189,10 +189,10 @@ void ICE::LoriDistributeUIUC::commandLineProcessing(std::vector<std::string> &ar
   if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
       (CommandlineProcessing::isOption (argvList,"-help","",false)))
   {
-    cout<<"UIUC LoriDistribute-specific options"<<endl;
-    cout<<"Usage: loopLoriDistribute [OPTION]... FILENAME..."<<endl;
+    cout<<"UIUC LoreDistribute-specific options"<<endl;
+    cout<<"Usage: loopLoreDistribute [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
-    cout<<"\t-rose:loridistribute:enable_debug                   run distribute in a debugging mode"<<endl;
+    cout<<"\t-rose:loredistribute:enable_debug                   run distribute in a debugging mode"<<endl;
     cout <<"---------------------------------------------------------------"<<endl;
   }
 }

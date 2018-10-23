@@ -1,25 +1,25 @@
-#include "LoriUnroll.hh"
+#include "LoreUnroll.hh"
 
 
 int main(int argc, char ** argv)
 {
 	vector<string> argvList(argv, argv+argc);
-	ICE::LoriUnrollUIUC::commandLineProcessing(argvList);	
+	ICE::LoreUnrollUIUC::commandLineProcessing(argvList);	
 	
 	SgProject * proj = frontend(argvList);
 	ROSE_ASSERT(proj);
 
-	cout << "[ICE/LoriUnrollUIUC]..." << endl;
-	int res = ICE::LoriUnrollUIUC::unrollAll(proj);
+	cout << "[ICE/LoreUnrollUIUC]..." << endl;
+	int res = ICE::LoreUnrollUIUC::unrollAll(proj);
 
 	//TODO specify the output name.
 	proj->unparse();
-	cout << "[ICE/LoriUnrollUIUC] end" << endl;
+	cout << "[ICE/LoreUnrollUIUC] end" << endl;
 
 	return res;
 }
 
-int ICE::LoriUnrollUIUC::unrollAll(SgProject * project) 
+int ICE::LoreUnrollUIUC::unrollAll(SgProject * project) 
 {
 	size_t num_tiled = 0;	
 	int res = 0;
@@ -40,7 +40,7 @@ int ICE::LoriUnrollUIUC::unrollAll(SgProject * project)
 	return res;
 }
 
-ICE::Result ICE::LoriUnrollUIUC::unroll(SgPragmaDeclaration* prag) 
+ICE::Result ICE::LoreUnrollUIUC::unroll(SgPragmaDeclaration* prag) 
 {
 //	SageInterface::dumpInfo(s);
 	vector<int> pragmainfo;
@@ -49,7 +49,7 @@ ICE::Result ICE::LoriUnrollUIUC::unroll(SgPragmaDeclaration* prag)
 
 	// Expects two infos to do the tiling.
 	if(pragmainfo.size() != 1) {
-     		cerr<<"Error in loopLoriUnroll, not proper info on the pragma."<<endl;
+     		cerr<<"Error in loopLoreUnroll, not proper info on the pragma."<<endl;
 		return Result(1);
 	}
 
@@ -64,16 +64,16 @@ ICE::Result ICE::LoriUnrollUIUC::unroll(SgPragmaDeclaration* prag)
 	return unroll(s, pragmainfo[0]);
 }
 
-ICE::Result ICE::LoriUnrollUIUC::unroll(SgStatement* s,  size_t factor)
+ICE::Result ICE::LoreUnrollUIUC::unroll(SgStatement* s,  size_t factor)
 {
 	bool r;
 //	SageInterface::dumpInfo(s);
 
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
-		cout << "[ICE/LoriUnrollUIUC/unroll] For loop " << factor << endl;
+		cout << "[ICE/LoreUnrollUIUC/unroll] For loop " << factor << endl;
 		r = SI::loopUnrolling(for_loop, factor);
 	} else {
-		cerr << "[ICE/LoriUnrollUIUC/unroll] ERROR! SgStatement not a For neither a Do loop!" << endl;	
+		cerr << "[ICE/LoreUnrollUIUC/unroll] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
 	int ret = 1;
@@ -83,9 +83,9 @@ ICE::Result ICE::LoriUnrollUIUC::unroll(SgStatement* s,  size_t factor)
 	return Result(ret);
 }
 
-void ICE::LoriUnrollUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
+void ICE::LoreUnrollUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
 
-  if (CommandlineProcessing::isOption (argvList,"-rose:loriunroll:","enable_debug",true))
+  if (CommandlineProcessing::isOption (argvList,"-rose:loreunroll:","enable_debug",true))
   {
     cout<<"Enabling debugging mode for unroll functions..."<<endl;
     enable_debug= true;
@@ -106,10 +106,10 @@ void ICE::LoriUnrollUIUC::commandLineProcessing(std::vector<std::string> &argvLi
   if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
       (CommandlineProcessing::isOption (argvList,"-help","",false)))
   {
-    cout<<"UIUC LoriUnroll-specific options"<<endl;
-    cout<<"Usage: loopLoriUnroll [OPTION]... FILENAME..."<<endl;
+    cout<<"UIUC LoreUnroll-specific options"<<endl;
+    cout<<"Usage: loopLoreUnroll [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
-    cout<<"\t-rose:loriunroll:enable_debug                   run unroll in a debugging mode"<<endl;
+    cout<<"\t-rose:loreunroll:enable_debug                   run unroll in a debugging mode"<<endl;
     cout <<"---------------------------------------------------------------"<<endl;
   }
 }

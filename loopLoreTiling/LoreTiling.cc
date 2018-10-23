@@ -1,25 +1,25 @@
-#include "LoriTiling.hh"
+#include "LoreTiling.hh"
 
 
 int main(int argc, char ** argv)
 {
 	vector<string> argvList(argv, argv+argc);
-	ICE::LoriTilingUIUC::commandLineProcessing(argvList);	
+	ICE::LoreTilingUIUC::commandLineProcessing(argvList);	
 	
 	SgProject * proj = frontend(argvList);
 	ROSE_ASSERT(proj);
 
-	cout << "[ICE/LoriTilingUIUC]..." << endl;
-	int res = ICE::LoriTilingUIUC::tilingAll(proj);
+	cout << "[ICE/LoreTilingUIUC]..." << endl;
+	int res = ICE::LoreTilingUIUC::tilingAll(proj);
 
 	//TODO specify the output name.
 	proj->unparse();
-	cout << "[ICE/LoriTilingUIUC] end" << endl;
+	cout << "[ICE/LoreTilingUIUC] end" << endl;
 
 	return res;
 }
 
-int ICE::LoriTilingUIUC::tilingAll(SgProject * project) 
+int ICE::LoreTilingUIUC::tilingAll(SgProject * project) 
 {
 	size_t num_tiled = 0;	
 	int res = 0;
@@ -40,7 +40,7 @@ int ICE::LoriTilingUIUC::tilingAll(SgProject * project)
 	return res;
 }
 
-ICE::Result ICE::LoriTilingUIUC::tiling(SgPragmaDeclaration* prag) 
+ICE::Result ICE::LoreTilingUIUC::tiling(SgPragmaDeclaration* prag) 
 {
 //	SageInterface::dumpInfo(s);
 	vector<int> pragmainfo;
@@ -49,7 +49,7 @@ ICE::Result ICE::LoriTilingUIUC::tiling(SgPragmaDeclaration* prag)
 
 	// Expects two infos to do the tiling.
 	if(pragmainfo.size() != 2) {
-     		cerr<<"Error in loopLoriTiling, not proper info on the pragma."<<endl;
+     		cerr<<"Error in loopLoreTiling, not proper info on the pragma."<<endl;
 		return Result(1);
 	}
 
@@ -91,16 +91,16 @@ ICE::Result ICE::LoriTilingUIUC::tiling(SgPragmaDeclaration* prag)
 }
 
 //Tile the n-level (starting from 1)
-ICE::Result ICE::LoriTilingUIUC::tiling(SgStatement* s, size_t targetLevel, size_t factor)
+ICE::Result ICE::LoreTilingUIUC::tiling(SgStatement* s, size_t targetLevel, size_t factor)
 {
 	bool r;
 //	SageInterface::dumpInfo(s);
 
 	if (SgForStatement * for_loop = isSgForStatement(s)) {
-		cout << "[ICE/LoriTilingUIUC/tiling] For loop " << targetLevel  << " " << factor << endl;
+		cout << "[ICE/LoreTilingUIUC/tiling] For loop " << targetLevel  << " " << factor << endl;
 		r = SI::loopTiling(for_loop, targetLevel, factor);
 	} else {
-		cerr << "[ICE/LoriTilingUIUC/tiling] ERROR! SgStatement not a For neither a Do loop!" << endl;	
+		cerr << "[ICE/LoreTilingUIUC/tiling] ERROR! SgStatement not a For neither a Do loop!" << endl;	
 		r = false;
 	}
 	int ret = 1;
@@ -110,9 +110,9 @@ ICE::Result ICE::LoriTilingUIUC::tiling(SgStatement* s, size_t targetLevel, size
 	return Result(ret);
 }
 
-void ICE::LoriTilingUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
+void ICE::LoreTilingUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
 
-  if (CommandlineProcessing::isOption (argvList,"-rose:loritiling:","enable_debug",true))
+  if (CommandlineProcessing::isOption (argvList,"-rose:loretiling:","enable_debug",true))
   {
     cout<<"Enabling debugging mode for tiling functions..."<<endl;
     enable_debug= true;
@@ -133,10 +133,10 @@ void ICE::LoriTilingUIUC::commandLineProcessing(std::vector<std::string> &argvLi
   if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
       (CommandlineProcessing::isOption (argvList,"-help","",false)))
   {
-    cout<<"UIUC LoriTiling-specific options"<<endl;
-    cout<<"Usage: loopLoriTiling [OPTION]... FILENAME..."<<endl;
+    cout<<"UIUC LoreTiling-specific options"<<endl;
+    cout<<"Usage: loopLoreTiling [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
-    cout<<"\t-rose:loritiling:enable_debug                   run tiling in a debugging mode"<<endl;
+    cout<<"\t-rose:loretiling:enable_debug                   run tiling in a debugging mode"<<endl;
     cout <<"---------------------------------------------------------------"<<endl;
   }
 }

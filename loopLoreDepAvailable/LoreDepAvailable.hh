@@ -22,17 +22,16 @@ namespace SIUI = ICE::SageInterfaceUIUC;
 
 namespace ICE
 {
-	namespace LoriTilingUIUC
+	namespace LoreDepAvailable 
 	{
 		bool enable_debug = false;
-		static const std::string PRAGMA_NAME("uiuc_loritiling");
+		static const std::string PRAGMA_NAME("uiuc_loredepavailable");
 		//Delimiter to the new order string in the annotation  
 		static const std::string PRAGMA_DELIMITER(",");
 
  		void commandLineProcessing(std::vector<std::string> &argvList); 
-		Result tiling(SgPragmaDeclaration* prag);
-		Result tiling(SgStatement* s, size_t targetLevel, size_t factor);
-		int tilingAll(SgProject * project);
+		Result depavailable(SgPragmaDeclaration* prag);
+		int depavailableAll(SgProject * project);
 	}
 }	
 

@@ -2,27 +2,27 @@
 
 set(
 unroll_src
-LoriUnrollAndJam.cc
-LoriUnrollAndJam.hh
+LoreUnrollAndJam.cc
+LoreUnrollAndJam.hh
 )
 
 include_directories(../util ../dependence ../sageInterface)
 include_directories(${ROSE_INC_PATH} ${Boost_INCLUDE_DIR})
-add_executable(loopLoriUnrollAndJam ${unroll_src})
-target_sources(loopLoriUnrollAndJam
+add_executable(loopLoreUnrollAndJam ${unroll_src})
+target_sources(loopLoreUnrollAndJam
 	PUBLIC
 	../sageInterface/SageInterfaceUIUC.cc)
 #if(DEPCHECK)
 	#include_directories(${CANDL_INC_PATH} ${OSL_INC_PATH} ${PIPLIB_INC_PATH})
 	#	include_directories(${CANDL_INC_PATH} ${OSL_INC_PATH})
-	#	target_link_libraries(loopLoriUnrollAndJam candl osl )
+	#	target_link_libraries(loopLoreUnrollAndJam candl osl )
 #endif()
 #add_library(loopInterchange SHARED ${unroll_src})
-target_link_libraries(loopLoriUnrollAndJam util dependence polyopt)
-target_link_libraries(loopLoriUnrollAndJam rose)
-target_link_libraries(loopLoriUnrollAndJam candl scoplib cloog-isl past pluto pocc pocc-utils clasttools clastannotation uuid)
-target_link_libraries(loopLoriUnrollAndJam  ${Boost_LIBRARIES})
-install(TARGETS loopLoriUnrollAndJam
+target_link_libraries(loopLoreUnrollAndJam util dependence polyopt)
+target_link_libraries(loopLoreUnrollAndJam rose)
+target_link_libraries(loopLoreUnrollAndJam candl scoplib cloog-isl past pluto pocc pocc-utils clasttools clastannotation uuid)
+target_link_libraries(loopLoreUnrollAndJam  ${Boost_LIBRARIES})
+install(TARGETS loopLoreUnrollAndJam
 	ARCHIVE DESTINATION lib
 	LIBRARY DESTINATION lib
 	RUNTIME DESTINATION bin)

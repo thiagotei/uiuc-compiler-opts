@@ -22,10 +22,10 @@ namespace SIUI = ICE::SageInterfaceUIUC;
 
 namespace ICE
 {
-	namespace LoriInterchangeUIUC
+	namespace LoreInterchangeUIUC
 	{
 		bool enable_debug = false;
-		static const std::string PRAGMA_NAME("uiuc_loriinterchange");
+		static const std::string PRAGMA_NAME("uiuc_loreinterchange");
 		//Delimiter to the new order string in the annotation  
 		static const std::string PRAGMA_DELIMITER(",");
 
@@ -34,8 +34,8 @@ namespace ICE
 		//Result interchange(SgStatement * s);
 		template <typename T> Result interchange(SgStatement* s,  size_t depth, T neworder);
 		int interchangeAll(SgProject * project);
-		bool loopLoriInterchange(SgForStatement* loop, size_t depth, size_t lexicoOrder);
-		bool loopLoriInterchange(SgForStatement* loop, size_t depth, const std::vector<size_t> &changedOrder);
+		bool loopLoreInterchange(SgForStatement* loop, size_t depth, size_t lexicoOrder);
+		bool loopLoreInterchange(SgForStatement* loop, size_t depth, const std::vector<size_t> &changedOrder);
 
 		template <typename N> int checkNewOrder(std::vector<N> neworder); 
 	}

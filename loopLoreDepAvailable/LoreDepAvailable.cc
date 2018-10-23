@@ -1,24 +1,24 @@
-#include "LoriDepAvailable.hh"
+#include "LoreDepAvailable.hh"
 
 
 int main(int argc, char ** argv)
 {
 	vector<string> argvList(argv, argv+argc);
-	ICE::LoriDepAvailable::commandLineProcessing(argvList);	
+	ICE::LoreDepAvailable::commandLineProcessing(argvList);	
 	
 	SgProject * proj = frontend(argvList);
 	ROSE_ASSERT(proj);
 
-	cout << "[ICE/LoriDepAvailable]..." << endl;
-	int res = ICE::LoriDepAvailable::depavailableAll(proj);
+	cout << "[ICE/LoreDepAvailable]..." << endl;
+	int res = ICE::LoreDepAvailable::depavailableAll(proj);
 
 	//proj->unparse();
-	cout << "[ICE/LoriDepAvailable] end, Res " << res  << endl;
+	cout << "[ICE/LoreDepAvailable] end, Res " << res  << endl;
 
 	return res;
 }
 
-int ICE::LoriDepAvailable::depavailableAll(SgProject * project) 
+int ICE::LoreDepAvailable::depavailableAll(SgProject * project) 
 {
 	size_t num_tiled = 0;
 	int res = 0;
@@ -40,7 +40,7 @@ int ICE::LoriDepAvailable::depavailableAll(SgProject * project)
 }
 
 //Tile the n-level (starting from 1)
-ICE::Result ICE::LoriDepAvailable::depavailable(SgPragmaDeclaration* prag) 
+ICE::Result ICE::LoreDepAvailable::depavailable(SgPragmaDeclaration* prag) 
 {
 //	SageInterface::dumpInfo(s);
 	vector<int> pragmainfo;
@@ -76,9 +76,9 @@ ICE::Result ICE::LoriDepAvailable::depavailable(SgPragmaDeclaration* prag)
 }
 
 
-void ICE::LoriDepAvailable::commandLineProcessing(std::vector<std::string> &argvList) {
+void ICE::LoreDepAvailable::commandLineProcessing(std::vector<std::string> &argvList) {
 
-  if (CommandlineProcessing::isOption (argvList,"-rose:loridepavailable:","enable_debug",true))
+  if (CommandlineProcessing::isOption (argvList,"-rose:loredepavailable:","enable_debug",true))
   {
     cout<<"Enabling debugging mode for depavailable functions..."<<endl;
     enable_debug= true;
@@ -99,10 +99,10 @@ void ICE::LoriDepAvailable::commandLineProcessing(std::vector<std::string> &argv
   if ((CommandlineProcessing::isOption (argvList,"--help","",false)) ||
       (CommandlineProcessing::isOption (argvList,"-help","",false)))
   {
-    cout<<"UIUC LoriUnrollAndJam-specific options"<<endl;
-    cout<<"Usage: LoriDepAvailable [OPTION]... FILENAME..."<<endl;
+    cout<<"UIUC LoreUnrollAndJam-specific options"<<endl;
+    cout<<"Usage: LoreDepAvailable [OPTION]... FILENAME..."<<endl;
     cout<<"Main operation mode:"<<endl;
-    cout<<"\t-rose:loridepavailable:enable_debug                   run in a debugging mode"<<endl;
+    cout<<"\t-rose:loredepavailable:enable_debug                   run in a debugging mode"<<endl;
     cout <<"---------------------------------------------------------------"<<endl;
   }
 }
