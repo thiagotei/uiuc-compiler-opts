@@ -5,7 +5,11 @@ if(NOT BOOST_ROOT)
 	message(SEND_ERROR "ERROR! -DBOOST_ROOT=<...> must be defined!")
 endif()
 
+
+# More info about RPATH at https://gitlab.kitware.com/cmake/community/wikis/doc/cmake/RPATH-handling
 SET(CMAKE_SKIP_BUILD_RPATH  FALSE)
+SET(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
+SET(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
 SET(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(Boost_NO_SYSTEM_PATHS ON)
@@ -108,7 +112,7 @@ if(POCC_ROOT)
 	include_directories(${POCC_ROOT}/generators/clastannotation/clastannotation/include)
 	include_directories(${POCC_ROOT}/generators/ptile/ptile/include)
 	include_directories(${POCC_ROOT}/ir/irconverter/irconverter/include)
-	# IF LORE
+
 	add_subdirectory(loopLoriInterchange)
 	add_subdirectory(loopLoriUnroll)
 	add_subdirectory(loopLoriTiling)
@@ -118,6 +122,5 @@ if(POCC_ROOT)
 	add_subdirectory(loripreproc)
 	add_subdirectory(dependence)
 	add_subdirectory(polyopt)
-	# ENDIF LORE
 endif()
 # ENDIF LORE

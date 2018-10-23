@@ -38,4 +38,7 @@ include_directories(${LETSEE_INC_PATH})
 include_directories(${FM_INC_PATH})
 #add_library(util STATIC ${util_src})
 add_library(polyopt SHARED ${polyopt_src})
-
+install(TARGETS polyopt
+	ARCHIVE DESTINATION lib
+	LIBRARY DESTINATION lib
+	RUNTIME DESTINATION bin)
