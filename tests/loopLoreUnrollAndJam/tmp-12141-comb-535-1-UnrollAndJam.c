@@ -15,7 +15,7 @@ extern double B[1200 + 0][1100 + 0];
 void loop()
 {
   {
-    #pragma uiuc_loriunrollandjam 2 2
+    #pragma uiuc_loreunrollandjam 2 2
     for (j = 0; j < nj; j++)
     {
       for (k = 0; k < nk; k++)

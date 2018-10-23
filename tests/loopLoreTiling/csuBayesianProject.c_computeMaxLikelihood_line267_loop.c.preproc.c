@@ -29,7 +29,7 @@ void loop()
 {
   int __i_0__ = i;
   
-#pragma uiuc_loritiling 1 8
+#pragma uiuc_loretiling 1 8
   for (__i_0__ = 0; __i_0__ <= s -> numPixels - 1; __i_0__ += 1) {
     deltaSumOfSquares += deltaCentered -> cols[0][__i_0__] * deltaCentered -> cols[0][__i_0__];
   }

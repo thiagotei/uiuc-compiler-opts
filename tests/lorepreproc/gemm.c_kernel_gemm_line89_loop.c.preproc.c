@@ -19,7 +19,7 @@ void loop()
   int __j_1__ = j;
   int __k_2__ = k;
   
-#pragma uiuc_loriunrollandjam 2 3
+#pragma uiuc_loreunrollandjam 2 3
   for (__i_0__ = 0; __i_0__ < ni; __i_0__++) {
     for (__j_1__ = 0; __j_1__ < nj; __j_1__++) {
       C[__i_0__][__j_1__] *= beta;

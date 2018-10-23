@@ -2,23 +2,20 @@
  
 int main()
 {
-  int m = 16, p = 16, q = 16, c, d, k;
-  int first[16][16], second[16][16], multiply[16][16];
-  int x = 0;
+  int m = 10, p = 10, q = 10, c, d, k;
+  int first[10][10], second[10][10], multiply[10][10];
  
+#pragma uiuc_loretiling 0 10
     for (c = 0; c < m; c++) {
       for (d = 0; d < q; d++) {
-#pragma uiuc_loriunroll 4
         for (k = 0; k < p; k++) {
-          x = x + 1;
-          multiply[c][d] += first[c][k]*second[k][d];
+         multiply[c][d] += first[c][k]*second[k][d];
         }
-       }
-     }
-      
-   
+      }
+    }
  
     printf("Product of entered matrices:-\n");
+#pragma rose_outline 
     for (c = 0; c < m; c++) {
       for (d = 0; d < q; d++)
         printf("%d\t", multiply[c][d]);

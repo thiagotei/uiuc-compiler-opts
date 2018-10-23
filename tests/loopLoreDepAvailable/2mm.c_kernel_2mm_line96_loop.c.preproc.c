@@ -18,7 +18,7 @@ void loop()
   int __j_1__ = j;
   int __k_2__ = k;
   
-#pragma uiuc_loridepavailable
+#pragma uiuc_loredepavailable
   for (__i_0__ = 0; __i_0__ <= ni - 1; __i_0__ += 1) {
     for (__j_1__ = 0; __j_1__ <= nl - 1; __j_1__ += 1) {
       D[__i_0__][__j_1__] *= beta;

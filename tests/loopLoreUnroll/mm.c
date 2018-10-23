@@ -4,12 +4,13 @@ int main()
 {
   int m = 16, p = 16, q = 16, c, d, k;
   int first[16][16], second[16][16], multiply[16][16];
+  int x = 0;
  
-#pragma uiuc_loriunrollandjam 2 4
     for (c = 0; c < m; c++) {
       for (d = 0; d < q; d++) {
+#pragma uiuc_loreunroll 4
         for (k = 0; k < p; k++) {
-//          print("Uow");
+          x = x + 1;
           multiply[c][d] += first[c][k]*second[k][d];
         }
        }
