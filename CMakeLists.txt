@@ -73,6 +73,17 @@ message(STATUS "Boost ${Boost_LIBRARIES}")
 # Use to add fPIC to static libraries, i.e. util
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+# Optional to set the JRE lib path to the RPATH. The JRE lib is necessary
+# when Rose is built with the fortran frontend.
+if(JRE_ROOT)
+	message(STATUS "** Oracle JRE lib Path ${JRE_ROOT}")
+	if(EXISTS JRE_ROOT)
+		message(SEND_ERROR "JRE_ROOT ERROR! ${JRE_ROOT} does not exist!")
+	endif()
+
+	link_directories(${JRE_ROOT})
+endif()
+
 #add_subdirectory(outline)
 add_subdirectory(loopTiling)
 add_subdirectory(loopStripMine)

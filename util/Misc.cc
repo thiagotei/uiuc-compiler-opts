@@ -14,6 +14,14 @@ size_t ICE::myfactorial (size_t n)
 size_t ICE::getLexicoRank(std::vector<size_t> input)
 {
 	size_t pos = input.size();
+	size_t check = 0;
+	for(size_t ind =0; ind < pos; ++ind) {
+		if(input[ind] != check) {break;}
+		++check;
+	}
+	//If the vector elements are in ascendent order the rank is 0.
+	if (check == pos){return 0;}
+
 	size_t final_pos = 0;
 	for(std::vector<size_t>::iterator it = input.begin(); it != input.end(); ++it) {
 		int min_v = pos-1 < *it ? pos-1 : *it;
