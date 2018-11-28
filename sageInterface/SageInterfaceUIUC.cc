@@ -685,7 +685,7 @@ string ICE::SageInterfaceUIUC::findAvailVarName(const string& var_base_name, SgS
 
     while(found_same_name)
     {
-        final_name = var_base_name + rose::StringUtility::numberToString(++SI::gensym_counter);
+        final_name = var_base_name + Rose::StringUtility::numberToString(++SI::gensym_counter);
         if(SI::lookupVariableSymbolInParentScopes(SgName(final_name), cscope) == NULL)
         {
             // Found no variable with same name in parent scopes.
