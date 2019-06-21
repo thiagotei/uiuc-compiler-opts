@@ -526,7 +526,7 @@ bool ICE::SageInterfaceUIUC::loopUnrollAndJaming(SgForStatement* target_loop,
 
        string fringe_name = findAvailVarName("_lu_fringe_"+ivar->get_name().getString()+"_", funcBody);
        SgVariableDeclaration* fringe_decl = SB::buildVariableDeclaration(fringe_name, SB::buildIntType(), NULL, scope);
-       SI::insertStatementAfterLastDeclaration(fringe_decl, funcBody->get_scope());
+       SI::insertStatementBeforeFirstNonDeclaration(fringe_decl, funcBody->get_scope());
 
         SgExprStatement* fringe_assign = SB::buildAssignStatement(
 			       SB::buildVarRefExp(fringe_name, scope),
