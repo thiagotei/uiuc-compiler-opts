@@ -1,9 +1,6 @@
 cmake_minimum_required(VERSION 3.1 FATAL_ERROR)
 project(uiuc-compiler-opts)
 
-if(NOT BOOST_ROOT)
-	message(SEND_ERROR "ERROR! -DBOOST_ROOT=<...> must be defined!")
-endif()
 
 
 # More info about RPATH at https://gitlab.kitware.com/cmake/community/wikis/doc/cmake/RPATH-handling
@@ -12,6 +9,7 @@ SET(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
 SET(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
 SET(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
+#Comment this if you have Boost installed on system path.
 set(Boost_NO_SYSTEM_PATHS ON)
 
 #        set(Boost_USE_STATIC_LIBS        OFF)
@@ -31,6 +29,8 @@ if(Boost_FOUND)
 	#include_directories(${Boost_INCLUDE_DIRS})
 	#include_directories(${Boost_INCLUDE_DIRS}/boost)
 	#add_definitions(-DBOOST_ALL_NO_LIB)  # tell the compiler to undefine this boost macro
+elseif(NOT BOOST_ROOT)
+	message(SEND_ERROR "ERROR! -DBOOST_ROOT=<...> must be defined!")
 endif()
 
 set(ROSE_PATH "" CACHE PATH "Path to Rose installation")
