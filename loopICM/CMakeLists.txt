@@ -18,6 +18,9 @@ target_link_libraries(loopICM util)
 target_link_libraries(loopICM rose)
 target_link_libraries(loopICM ${Boost_LIBRARIES})
 #set_target_properties(loopICM  PROPERTIES INSTALL_RPATH_USE_LINK_PATH TRUE)
+if(QUADM_LIB)
+	target_link_libraries(loopICM quadmath)
+endif()
 install(TARGETS loopICM
 	ARCHIVE DESTINATION lib
 	LIBRARY DESTINATION lib

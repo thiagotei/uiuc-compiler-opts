@@ -15,7 +15,10 @@ target_sources(loopUnrollAndJam
 	../sageInterface/SageInterfaceUIUC.cc)
 target_link_libraries(loopUnrollAndJam util)
 target_link_libraries(loopUnrollAndJam rose)
-target_link_libraries(loopUnrollAndJam  ${Boost_LIBRARIES})
+target_link_libraries(loopUnrollAndJam ${Boost_LIBRARIES})
+if(QUADM_LIB)
+	target_link_libraries(loopUnrollAndJam quadmath)
+endif()
 install(TARGETS loopUnrollAndJam
 	ARCHIVE DESTINATION lib
 	LIBRARY DESTINATION lib

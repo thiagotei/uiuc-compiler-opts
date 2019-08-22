@@ -22,6 +22,9 @@ target_link_libraries(loopLoreInterchange util dependence polyopt)
 target_link_libraries(loopLoreInterchange rose)
 target_link_libraries(loopLoreInterchange candl scoplib cloog-isl past pluto pocc pocc-utils clasttools clastannotation uuid)
 target_link_libraries(loopLoreInterchange  ${Boost_LIBRARIES})
+if(QUADM_LIB)
+	target_link_libraries(loopLoreInterchange quadmath)
+endif()
 install(TARGETS loopLoreInterchange
 	ARCHIVE DESTINATION lib
 	LIBRARY DESTINATION lib

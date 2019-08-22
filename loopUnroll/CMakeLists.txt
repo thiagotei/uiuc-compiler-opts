@@ -16,6 +16,9 @@ target_sources(loopUnroll
 target_link_libraries(loopUnroll util)
 target_link_libraries(loopUnroll rose)
 target_link_libraries(loopUnroll  ${Boost_LIBRARIES})
+if(QUADM_LIB)
+target_link_libraries(loopUnroll quadmath)
+endif()
 install(TARGETS loopUnroll
 	ARCHIVE DESTINATION lib
 	LIBRARY DESTINATION lib

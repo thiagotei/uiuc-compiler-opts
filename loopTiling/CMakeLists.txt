@@ -14,8 +14,13 @@ add_executable(loopTiling ${tiling_src})
 target_sources(loopTiling
 		PUBLIC
 		 ../sageInterface/SageInterfaceUIUC.cc)
-install(TARGETS loopTiling DESTINATION bin)
 target_link_libraries(loopTiling util)
 target_link_libraries(loopTiling rose)
-#target_link_libraries(loopTiling  ${MY_Boost_LIBRARIES})
 target_link_libraries(loopTiling  ${Boost_LIBRARIES})
+if(QUADM_LIB)
+	target_link_libraries(loopTiling quadmath)
+endif()
+install(TARGETS loopTiling 
+	ARCHIVE DESTINATION lib
+	LIBRARY DESTINATION lib
+	RUNTIME DESTINATION bin)

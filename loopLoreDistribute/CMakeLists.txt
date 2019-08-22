@@ -22,6 +22,9 @@ target_link_libraries(loopLoreDistribute util dependence polyopt)
 target_link_libraries(loopLoreDistribute rose)
 target_link_libraries(loopLoreDistribute candl scoplib cloog-isl past pluto pocc pocc-utils clasttools clastannotation uuid)
 target_link_libraries(loopLoreDistribute  ${Boost_LIBRARIES})
+if(QUADM_LIB)
+	target_link_libraries(loopLoreDistribute quadmath)
+endif()
 install(TARGETS loopLoreDistribute
 	ARCHIVE DESTINATION lib
 	LIBRARY DESTINATION lib
