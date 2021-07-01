@@ -21,6 +21,10 @@ includes are in the `<path>/include`.
    cmake -DCMAKE_INSTALL_PREFIX=<default /usr/local> -DROSE_PATH=<rose-path> -DBOOST_ROOT=<boost-path> <path to uiuc-compiler-opts src dir>
 ```
 
+If you have Boost installed on the system path, you do not need to pass the `-DBOOST_ROOT=<...>` but you need to comment out [`set(Boost_NO_SYSTEM_PATHS ON)`](https://bitbucket.org/thiagotei/uiuc-compiler-opts/src/master/CMakeLists.txt#lines-13) 
+in the `CMakeLists.txt` file
+so the `cmake` will look for it in the system.
+
 If Rose installation includes the Fortran frontend, it is necessary to add the java `libjvm.so` to the path. 
 It is recommended to add the variable `-DJRE_ROOT=<path to libjvm>` to the `cmake` command line. 
 For instance:  
@@ -39,7 +43,7 @@ Example:
 
 ```shell
    mkdir -p $HOME/uiuc-compiler-opts/{build, install}
-   git clone git@bitbucket.org:thiagotei/uiuc-compiler-opts.git $HOME/uiuc-compiler-opts/src-git
+   git clone https://bitbucket.org/thiagotei/uiuc-compiler-opts.git $HOME/uiuc-compiler-opts/src-git
    cd $HOME/uiuc-compiler-opts/build
    cmake -DROSE_PATH=/usr/workspace/wsa/bluenet/thiago/spack/opt/spack/chaos_5_x86_64_ib/gcc-4.4.7/rose-0.9.7-liohtdx2kzvtroo5myaav7n6uxt64u34 -DBOOST_ROOT=/usr/workspace/wsa/bluenet/thiago/spack/opt/spack/chaos_5_x86_64_ib/gcc-4.4.7/boost-1.54.0-6qgaiz54p56azkpjpzeqmvedlfm4cirn -DCMAKE_INSTALL_PREFIX=$HOME/uiuc-compiler-opts/install ../src-git
 ```
@@ -53,10 +57,6 @@ Using a compiler build with spack.
 ```
 
 In order to debug the boost library ```-DBoost_DEBUG=ON``` can be used.
-
-We highly encourage to NOT add libraries (Boost and Rose) to `LD_LIBRARY_PATH`, so cmake saves the path to these libraries by setting RPATH with their paths. 
-Otherwise, for each use the `LD_LIBRARY_PATH` will need to be set with rose and boost library paths. 
-The option of using `-DBoost_NO_SYSTEM_PATHS=ON` for Boost library does not work for this purpose.
 
 ### Compile and Install
 
