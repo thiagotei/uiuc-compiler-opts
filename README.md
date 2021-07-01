@@ -1,5 +1,4 @@
-UIUC Compiler Optimizations
-===========================
+# UIUC Compiler Optimizations
 
 This project implements multiple code transformations using the [Rose](http://rosecompiler.org/) framework.
 Therefore you have to install Rose to use this project. Go to the [Rose webpage](https://github.com/rose-compiler/rose/wiki/How-to-Set-Up-ROSE) 
@@ -24,13 +23,13 @@ includes are in the `<path>/include`.
 
 If Rose installation includes the Fortran frontend, it is necessary to add the java `libjvm.so` to the path. 
 It is recommended to add the variable `-DJRE_ROOT=<path to libjvm>` to the `cmake` command line. 
-For instance:
+For instance:  
 
 ```shell
    cmake <the others already mentioned> -DJRE_ROOT=/usr/lib/jvm/java-8-oracle/jre/lib/amd64/server 
 ```
 
-Or put it in `LD_LIBRARY_PATH` for every terminal that you use:
+Or put it in `LD_LIBRARY_PATH` for every terminal that you use:  
 
 ```shell
    export LD_LIBRARY_PATH=/usr/lib/jvm/java-8-oracle/jre/lib/amd64/server:$LD_LIBRARY_PATH
@@ -46,7 +45,7 @@ Example:
 ```
 
 Example 2 -
-Using a compiler build with spack.
+Using a compiler build with spack.  
 
 ```shell
    spack use gcc@5.3.0
@@ -63,7 +62,11 @@ The option of using `-DBoost_NO_SYSTEM_PATHS=ON` for Boost library does not work
 
 After build:
 
-```make``` or ```make VERBOSE=1``` to see detailed compilation.
+```make``` 
+
+or to see detailed compilation:
+
+```make VERBOSE=1``` 
 
 Then install:
 
