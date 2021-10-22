@@ -6,7 +6,7 @@
 #include <sage3basic.h>
 #include <Cxx_Grammar.h>
 #include <sageBuilder.h>
-#include <StringUtility.h>
+#include <Rose/StringUtility.h>
 #include <string>
 #include <vector>
 #include <AnnotParser.hh>
