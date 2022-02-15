@@ -1,3 +1,3 @@
 #!/bin/bash
 
-../../../build/loopUnroll/loopUnroll moduleMM.f90
+../../../../build/loopUnroll/loopUnroll moduleMM.f90

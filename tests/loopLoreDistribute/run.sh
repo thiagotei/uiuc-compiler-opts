@@ -1,1 +1,1 @@
-../../buildBAddDep/loopLoreDistribute/loopLoreDistribute test_distribution.c
+../../../build/loopLoreDistribute/loopLoreDistribute test_distribution.c

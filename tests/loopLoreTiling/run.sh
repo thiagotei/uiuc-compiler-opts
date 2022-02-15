@@ -1,3 +1,3 @@
 #!/bin/bash
 
-../../build/loopLoreTiling/loopLoreTiling mm.c
+../../../build/loopLoreTiling/loopLoreTiling mm.c

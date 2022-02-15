@@ -1,3 +1,3 @@
 #!/bin/bash
 
-../../build/loopLoreUnrollAndJam/loopLoreUnrollAndJam mm.c 
+../../../build/loopLoreUnrollAndJam/loopLoreUnrollAndJam mm.c 
