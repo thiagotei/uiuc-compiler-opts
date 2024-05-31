@@ -430,6 +430,7 @@ bool ICE::SageInterfaceUIUC::jamming(SgBasicBlock *& body, SgBasicBlock * orig_b
      }
 
      SI::deepDelete(body);
+     return true;
 }
 
 bool ICE::SageInterfaceUIUC::addScopPragma(SgPragmaDeclaration* prag, SgPragmaDeclaration*& newpragbefor, 

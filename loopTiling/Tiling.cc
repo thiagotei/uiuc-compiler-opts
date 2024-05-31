@@ -142,7 +142,7 @@ size_t ICE::TilingUIUC::tilingAll(SgProject * project)
  */
 bool ICE::TilingUIUC::loopTiling(SgFortranDo* loopNest, size_t targetLevel, size_t tileSize)
 {
-	SIUI::loopBlocking(loopNest, targetLevel, tileSize, 0);
+	return SIUI::loopBlocking(loopNest, targetLevel, tileSize, 0);
 }
 
 void ICE::TilingUIUC::commandLineProcessing(std::vector<std::string> &argvList) {
