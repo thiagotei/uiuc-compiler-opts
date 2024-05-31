@@ -12,7 +12,7 @@ include_directories(${ROSE_INC_PATH} ${Boost_INCLUDE_DIR})
 add_executable(loopUnroll ${unroll_src})
 target_sources(loopUnroll
 	PUBLIC
-	../sageInterface/SageInterfaceUIUC.cc)
+	${CMAKE_CURRENT_SOURCE_DIR}/../sageInterface/SageInterfaceUIUC.cc)
 target_link_libraries(loopUnroll util)
 target_link_libraries(loopUnroll rose)
 target_link_libraries(loopUnroll  ${Boost_LIBRARIES})

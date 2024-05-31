@@ -11,7 +11,7 @@ include_directories(${ROSE_INC_PATH} ${Boost_INCLUDE_DIR})
 add_executable(loopLoreTiling ${unroll_src})
 target_sources(loopLoreTiling
 	PUBLIC
-	../sageInterface/SageInterfaceUIUC.cc)
+	${CMAKE_CURRENT_SOURCE_DIR}/../sageInterface/SageInterfaceUIUC.cc)
 #if(DEPCHECK)
 	#include_directories(${CANDL_INC_PATH} ${OSL_INC_PATH} ${PIPLIB_INC_PATH})
 	#	include_directories(${CANDL_INC_PATH} ${OSL_INC_PATH})

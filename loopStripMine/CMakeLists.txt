@@ -12,7 +12,7 @@ include_directories(${ROSE_INC_PATH} ${Boost_INCLUDE_DIR})
 add_executable(loopStripMine ${stripmine_src})
 target_sources(loopStripMine 
 	PUBLIC
-	../sageInterface/SageInterfaceUIUC.cc)
+	${CMAKE_CURRENT_SOURCE_DIR}/../sageInterface/SageInterfaceUIUC.cc)
 target_link_libraries(loopStripMine util)
 target_link_libraries(loopStripMine rose)
 target_link_libraries(loopStripMine  ${Boost_LIBRARIES})
