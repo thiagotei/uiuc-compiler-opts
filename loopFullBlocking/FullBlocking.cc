@@ -135,7 +135,7 @@ size_t ICE::FullBlockingUIUC::fullblockingAll(SgProject * project)
       for (j = 0; j < 100; j++)
 	  	for (_lt_var_k = 0; _lt_var_k < 100 / block_size; ++_lt_var_k)
         	// rewritten loop header , normalized also
-        	for (k = 0; k < 5; ++k) {
+        	for (k = 0; k < block_size; ++k) {
           c[i][j] = c[i][j] + a[i][((_lt_var_k * block_size) + k)] * b[((_lt_var_k * block_size) + k)][j];
         }
   }
@@ -182,29 +182,36 @@ bool ICE::FullBlockingUIUC::loopFullBlocking(SgForStatement* loopNest, size_t ta
   }
   ROSE_ASSERT(ivar && lb && ub && step);
 
+  SgType* lb_type = lb->get_type();
   if (enable_debug) {
     cout << "Loop lb: " << lb->unparseToString() << endl;
-    cout << "         " << lb->get_type()->unparseToString() << endl;
+    cout << "         " << lb->class_name() << " " << lb->get_type()->unparseToString() << endl;
     cout << "Loop ub: " << ub->unparseToString() << endl;
-    cout << "         " << ub->get_type()->unparseToString() << endl;
-  }
-  
-  SgType* lb_type = lb->get_type();
-  if (isSgTypeUnsignedInt(lb_type)) {
-    cout << "unsigned int" << endl;
-  } else if (isSgTypeInt(lb_type)) {
-    cout << "int" << endl;
-  } else if (isSgTypeUnsignedLong(lb_type)) {
-    cout << "Unsigned long" << endl;
-  } else if (isSgTypeLong(lb_type)) {
-    cout << "long" << endl;
-  } else if (isSgTypeUnsignedLongLong(lb_type)) {
-    cout << "unsigned long long int" << endl;
-  } else if (isSgTypeLongLong(lb_type)) {
-    cout << "long long int" << endl;
-  } else {
-    cout << "other" << endl;
-  }
+    cout << "         " << lb->class_name() << " " << ub->get_type()->unparseToString() << endl;
+    if (isSgTypeUnsignedInt(lb_type)) {
+      cout << "unsigned int" << endl;
+    } else if (isSgTypeInt(lb_type)) {
+      cout << "int" << endl;
+    } else if (isSgTypeUnsignedLong(lb_type)) {
+      cout << "Unsigned long" << endl;
+    } else if (isSgTypeLong(lb_type)) {
+      cout << "long" << endl;
+    } else if (isSgTypeUnsignedLongLong(lb_type)) {
+      cout << "unsigned long long int" << endl;
+    } else if (isSgTypeLongLong(lb_type)) {
+      cout << "long long int" << endl;
+    } else if (isSgNamedType(lb_type)) {
+      cout << "named ";
+      if (isSgTypedefType(lb_type)) {
+        cout << " typedef";
+      }
+      cout << "type" << endl;
+    } else if (isSgTypeUnknown(lb_type)) {
+      cout << "type unknown" << endl;
+    } else {
+      cout << "other" << endl;
+    }
+  }  
   
   // Add a controlling loop around the top loop nest
   // Ensure the parent can hold more than one children
@@ -222,32 +229,30 @@ bool ICE::FullBlockingUIUC::loopFullBlocking(SgForStatement* loopNest, size_t ta
   string ivar2_name = SIUI::findAvailVarName("_lt_var_"+ivar->get_name().getString()+"_", scope);
 
   SgVariableDeclaration* loop_index_decl = SB::buildVariableDeclaration
-    (ivar2_name, SB::buildIntType(), NULL, scope);
+    (ivar2_name, lb_type, NULL, scope);
   
   //Insert it before the previous statement
   SI::insertStatementBefore(SI::getPreviousStatement(loopNest), loop_index_decl);
 
   // init statement of the loop header, copy the lower bound
-  SgStatement* init_stmt = SB::buildAssignStatement(SB::buildVarRefExp(ivar2_name,scope), SI::copyExpression(lb));
+  //SgStatement* init_stmt = SB::buildAssignStatement(SB::buildVarRefExp(ivar2_name,scope), SI::copyExpression(lb));
+  SgStatement* init_stmt = SB::buildAssignStatement(SB::buildVarRefExp(ivar2_name,scope), SB::buildIntVal(0));
   //two cases <= or >= for a normalized loop
   SgExprStatement* cond_stmt = NULL;
   SgExpression* orig_test = target_loop->get_test_expr();
-  if (isSgBinaryOp(orig_test))
-  {
-    if (isSgLessOrEqualOp(orig_test)) 
-    {
-      cond_stmt = SB::buildExprStatement(SB::buildLessOrEqualOp(SB::buildVarRefExp(ivar2_name,scope),SI::copyExpression(ub)));
-    } else if (isSgGreaterOrEqualOp(orig_test))
-    {
-      cond_stmt = SB::buildExprStatement(SB::buildGreaterOrEqualOp(SB::buildVarRefExp(ivar2_name,scope),SI::copyExpression(ub)));
-    } else
-    {
+  if (isSgBinaryOp(orig_test)) {
+    if (isSgLessOrEqualOp(orig_test)) {
+      //cond_stmt = SB::buildExprStatement(SB::buildLessOrEqualOp(SB::buildVarRefExp(ivar2_name,scope),SI::copyExpression(ub)));
+      cond_stmt = SB::buildExprStatement(SB::buildLessOrEqualOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildDivideOp(SI::copyExpression(ub),SB::buildIntVal(blockSize))));
+    } else if (isSgGreaterOrEqualOp(orig_test)) {
+      //cond_stmt = SB::buildExprStatement(SB::buildGreaterOrEqualOp(SB::buildVarRefExp(ivar2_name,scope),SI::copyExpression(ub)));
+      cond_stmt = SB::buildExprStatement(SB::buildGreaterOrEqualOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildDivideOp(SI::copyExpression(ub),SB::buildIntVal(blockSize))));
+    } else {
       cerr<<"Error: illegal condition operator for a canonical loop"<<endl;
       SI::dumpInfo(orig_test);
       ROSE_ASSERT(false);
     }
-  } else
-  {
+  } else {
     cerr<<"Error: illegal condition expression for a canonical loop"<<endl;
     SI::dumpInfo(orig_test);
     ROSE_ASSERT(false);
@@ -258,14 +263,20 @@ bool ICE::FullBlockingUIUC::loopFullBlocking(SgForStatement* loopNest, size_t ta
   // expression var+=up*tilesize or var-=upper * tilesize
   SgExpression* incr_exp = NULL;
   SgExpression* orig_incr_exp = target_loop->get_increment();
-  if( isSgPlusAssignOp(orig_incr_exp) )
-  {
-    incr_exp = SB::buildPlusAssignOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildMultiplyOp(SI::copyExpression(step), SB::buildIntVal(blockSize)));
-  } else if ( isSgMinusAssignOp(orig_incr_exp) )
-  {
-    incr_exp = SB::buildMinusAssignOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildMultiplyOp(SI::copyExpression(step), SB::buildIntVal(blockSize)));
-  } else
-  {
+  bool isPlus = true;
+  //
+  //FIXME: This check is not working because a loop with "k--" in the step expression results in "k += -1" after going through the loop normalization.
+  //
+  if( isSgPlusAssignOp(orig_incr_exp) ) {
+    //incr_exp = SB::buildPlusAssignOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildMultiplyOp(SI::copyExpression(step), SB::buildIntVal(blockSize)));
+    incr_exp = SB::buildPlusAssignOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildIntVal(1));
+    isPlus = true;
+    if (enable_debug) {cout << "Target loop incr expresion is a += ! " << orig_incr_exp->unparseToString()  << endl;}
+  } else if ( isSgMinusAssignOp(orig_incr_exp) ) {
+    incr_exp = SB::buildMinusAssignOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildIntVal(1));
+    isPlus = false;
+    if (enable_debug) {cout << "Target loop incr expresion is a -= ! " << orig_incr_exp->unparseToString()  << endl;}
+  } else {
     cerr<<"Error: illegal increment expression for a canonical loop"<<endl;
     SI::dumpInfo(orig_incr_exp);
     ROSE_ASSERT(false);
@@ -278,26 +289,59 @@ bool ICE::FullBlockingUIUC::loopFullBlocking(SgForStatement* loopNest, size_t ta
   SI::removeStatement(target_control_loop);
   SI::appendStatement(target_control_loop, isSgBasicBlock(control_loop->get_loop_body()));
 
+  //TODO generate check that the block size % (up - lb + 1) == 0
+
+
   // rewrite the lower (i=lb), upper bounds (i<=/>= ub) of the target loop
   SgAssignOp* assign_op  = isSgAssignOp(lb->get_parent());
   ROSE_ASSERT(assign_op);
-  assign_op->set_rhs_operand(SB::buildVarRefExp(ivar2_name,scope));
-  // ub< var_i+blockSize-1? ub:var_i+blockSize-1
   SgBinaryOp* bin_op = isSgBinaryOp(ub->get_parent());
   ROSE_ASSERT(bin_op);
-  SgExpression* ub2 = SB::buildSubtractOp(SB::buildAddOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildIntVal(blockSize)), SB::buildIntVal(1));
-  SgExpression* test_exp = SB::buildLessThanOp(SI::copyExpression(ub),ub2);
-  test_exp->set_need_paren(true);
-  ub->set_need_paren(true);
-  ub2->set_need_paren(true);
-  SgConditionalExp * triple_exp = SB::buildConditionalExp(test_exp,SI::copyExpression(ub), SI::copyExpression(ub2));
-  bin_op->set_rhs_operand(triple_exp);
+
+  if (isPlus) {
+    assign_op->set_rhs_operand(SB::buildIntVal(0));
+    bin_op->set_rhs_operand(SB::buildIntVal(blockSize));
+  } else {
+    //FIXME: needs to fix th isPlus earlier before fixing this.
+    if(enable_debug) cout << "target_control_loop:" << endl << target_control_loop->unparseToString() << endl;
+    assign_op->set_rhs_operand(SB::buildIntVal(blockSize));
+    bin_op->set_rhs_operand(SB::buildIntVal(0));
+    SgBinaryOp* parent_incr_op = isSgBinaryOp(orig_incr_exp->get_parent());
+    // Decrement counter  
+    SgExpression* new_step = SB::buildMinusAssignOp(SI::deepCopy<SgExpression>(assign_op->get_lhs_operand()), SB::buildIntVal(1));
+    SgForStatement* newForStmt = SB::buildForStatement(
+                      SI::copyStatement(target_control_loop->get_for_init_stmt()),
+                      //SI::copyStatement(assign_op),
+                      SI::copyStatement(target_control_loop->get_test()),
+                      //SI::copyStatement(bin_op),
+                      new_step,
+                      SI::copyStatement(target_control_loop->get_loop_body()));
+    SI::replaceStatement(target_control_loop, newForStmt);
+  }
+
+  // Change the all the statements in which loop iterator variable is used.
+  std::vector<SgVarRefExp*> refs = SI::querySubTree<SgVarRefExp> (target_control_loop->get_loop_body(), V_SgVarRefExp);
+  for (std::vector<SgVarRefExp*>::iterator i = refs.begin(); i != refs.end(); ++i)
+  {
+    SgVarRefExp* refexp = *i;
+    if ( refexp->get_symbol() == ivar->get_symbol_from_symbol_table() )
+    {
+      SgExpression* block_iter = SB::buildMultiplyOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildIntVal(blockSize));
+      block_iter->set_need_paren(true);
+      SgExpression* new_exp = SB::buildAddOp(block_iter, SI::copyExpression((*i)));
+      new_exp->set_need_paren(true);
+      SI::replaceExpression(refexp, new_exp);
+    }
+  }
+
   // constant folding
   // folding entire loop may decrease the accuracy of floating point calculation
   // we fold loop control expressions only
   //constantFolding(control_loop->get_scope());
   SI::constantFolding(control_loop->get_test());
   SI::constantFolding(control_loop->get_increment());
+  SI::constantFolding(target_control_loop->get_test());
+  SI::constantFolding(target_control_loop->get_increment());
   return true;
 }
 

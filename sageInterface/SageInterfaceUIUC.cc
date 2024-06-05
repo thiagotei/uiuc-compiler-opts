@@ -91,7 +91,7 @@ bool ICE::SageInterfaceUIUC::loopBlocking(SgForStatement* loopNest, size_t targe
   string ivar2_name = findAvailVarName("_lt_var_"+ivar->get_name().getString()+"_", scope);
 
   SgVariableDeclaration* loop_index_decl = SB::buildVariableDeclaration
-  (ivar2_name, SB::buildIntType(),NULL, scope);
+  (ivar2_name, lb->get_type(), NULL, scope);
   
     //Insert it before the previous statement
   SI::insertStatementBefore(SI::getPreviousStatement(loopNest), loop_index_decl);
