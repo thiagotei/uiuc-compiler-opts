@@ -231,6 +231,67 @@ int main()
 
 -----
 
+### Loop Full Blocking
+
+Performs a full blocking on a loop `for (i = 0; i < n; i++)`.
+By full blocking we mean that an extra control loop is created that goes through the blocks and the target loop
+goes from 0 to block size (check example below to see how it compares to the tiling and stripmine mentioned earlier).
+The loop iteration count must be multiple of the block size, and guards are added to guarantee that during program execution.
+Loop indices in the nest start from 1 to define the target loop.
+Options: `./loopFullBlocking -rose:fullblocking:enable_debug`
+
+For C programs, add the annotation `#pragma uiuc_fullblocking <target loop> <block size>` before the loop nest to be full-blocked.
+Example:
+
+```C
+int main()
+{
+  int m = 10, p = 10, q = 10, c, d, k, sum = 0;
+  int first[10][10], second[10][10], multiply[10][10];
+
+#pragma uiuc_tiling 3 5 
+    for (c = 0; c < m; c++) {
+      for (d = 0; d < q; d++) {
+        for (k = 0; k < p; k++) {
+          sum = sum + first[c][k]*second[k][d];
+        }
+        printf("%d\t", sum);
+        multiply[c][d] = sum;
+        sum = 0;
+      }
+    }
+    return 0;
+}
+```
+
+Result:
+
+```C
+int main()
+{
+  int m = 10, p = 10, q = 10, c, d, k, sum = 0;
+  int first[10][10], second[10][10], multiply[10][10];
+  int _lt_var_k_1;
+
+#pragma uiuc_tiling 3 5 
+    for (c = 0; c < m; c++) {
+      for (d = 0; d < q; d++) {
+        for (_lt_var_k_1 = 0; _lt_var_k_1 <= (p - 1) / 5; _lt_var_k_1 += 1) {
+          for (k = 0; k < 5; k += 1) {
+            sum = sum + first[c][k]*second[k][d];
+          }
+        }
+        printf("%d\t", sum);
+        multiply[c][d] = sum;
+        sum = 0;
+      }
+    }
+    return 0;
+}
+```
+
+-----
+
 ### Loop interchange
 
 Loop indices in the nest starts from 0. Options: ./loopInterchange -rose:interchange:enable_debug

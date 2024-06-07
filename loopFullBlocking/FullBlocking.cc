@@ -228,8 +228,7 @@ bool ICE::FullBlockingUIUC::loopFullBlocking(SgForStatement* loopNest, size_t ta
   // Now we can prepend a controlling loop index variable: __lt_var_originalIndex
   string ivar2_name = SIUI::findAvailVarName("_lt_var_"+ivar->get_name().getString()+"_", scope);
 
-  SgVariableDeclaration* loop_index_decl = SB::buildVariableDeclaration
-    (ivar2_name, lb_type, NULL, scope);
+  SgVariableDeclaration* loop_index_decl = SB::buildVariableDeclaration(ivar2_name, lb_type, NULL, scope);
   
   //Insert it before the previous statement
   SI::insertStatementBefore(SI::getPreviousStatement(loopNest), loop_index_decl);
@@ -237,16 +236,21 @@ bool ICE::FullBlockingUIUC::loopFullBlocking(SgForStatement* loopNest, size_t ta
   // init statement of the loop header, copy the lower bound
   //SgStatement* init_stmt = SB::buildAssignStatement(SB::buildVarRefExp(ivar2_name,scope), SI::copyExpression(lb));
   SgStatement* init_stmt = SB::buildAssignStatement(SB::buildVarRefExp(ivar2_name,scope), SB::buildIntVal(0));
+  //
+  // FIXME: to loops with iteration space do not start from zero! 
+  //
   //two cases <= or >= for a normalized loop
   SgExprStatement* cond_stmt = NULL;
   SgExpression* orig_test = target_loop->get_test_expr();
   if (isSgBinaryOp(orig_test)) {
     if (isSgLessOrEqualOp(orig_test)) {
       //cond_stmt = SB::buildExprStatement(SB::buildLessOrEqualOp(SB::buildVarRefExp(ivar2_name,scope),SI::copyExpression(ub)));
-      cond_stmt = SB::buildExprStatement(SB::buildLessOrEqualOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildDivideOp(SI::copyExpression(ub),SB::buildIntVal(blockSize))));
+      cond_stmt = SB::buildExprStatement(SB::buildLessOrEqualOp(SB::buildVarRefExp(ivar2_name,scope), 
+                                                                SB::buildDivideOp(SI::copyExpression(ub),SB::buildIntVal(blockSize))));
     } else if (isSgGreaterOrEqualOp(orig_test)) {
       //cond_stmt = SB::buildExprStatement(SB::buildGreaterOrEqualOp(SB::buildVarRefExp(ivar2_name,scope),SI::copyExpression(ub)));
-      cond_stmt = SB::buildExprStatement(SB::buildGreaterOrEqualOp(SB::buildVarRefExp(ivar2_name,scope), SB::buildDivideOp(SI::copyExpression(ub),SB::buildIntVal(blockSize))));
+      cond_stmt = SB::buildExprStatement(SB::buildGreaterOrEqualOp(SB::buildVarRefExp(ivar2_name,scope), 
+                                                                   SB::buildDivideOp(SI::copyExpression(ub),SB::buildIntVal(blockSize))));
     } else {
       cerr<<"Error: illegal condition operator for a canonical loop"<<endl;
       SI::dumpInfo(orig_test);
@@ -289,8 +293,48 @@ bool ICE::FullBlockingUIUC::loopFullBlocking(SgForStatement* loopNest, size_t ta
   SI::removeStatement(target_control_loop);
   SI::appendStatement(target_control_loop, isSgBasicBlock(control_loop->get_loop_body()));
 
-  //TODO generate check that the block size % (up - lb + 1) == 0
+  //
+  // Generate check that the (up - lb + 1) % block size == 0
+  //
+  // Surround the check code by ifdefs just in case
+  string ifdef_block_check = "#ifdef LOCUS_CHECK_BLOCK_SIZE\n";
+  //PreprocessingInfo* ifdef_block_check_info = new PreprocessingInfo(PreprocessingInfo::CpreprocessorDirectiveDeclaration,
+  //                                                                  ifdef_block_check, "", 0, 0, 0, 0);
+  //SgCppDirectiveStatement* ifdef_block_check_stmt = SB::buildCppDirectiveStatement(ifdef_block_check);
+  string endif_block_check = "#endif\n";
+  //SgCppDirectiveStatement* endif_block_check_stmt = SB::buildCppDirectiveStatement(endif_block_check);
+/*  
+SgExprListExp* fprintf_args = SageBuilder::buildExprListExp();
+SageInterface::appendExpression(fprintf_args, SageBuilder::buildVarRefExp("stderr"));
+SageInterface::appendExpression(fprintf_args, SageBuilder::buildStringVal("Warning: block size is not a factor of the loop size\n"));
 
+SgExprListExp* exit_args = SageBuilder::buildExprListExp();
+SageInterface::appendExpression(exit_args, SageBuilder::buildIntVal(1));
+
+SgIfStmt* check_block_size = SageBuilder::buildIfStmt(
+    SageBuilder::buildNotEqualOp(
+        SageBuilder::buildModOp(
+            SageBuilder::buildSubtractOp(SageInterface::copyExpression(ub), SageInterface::copyExpression(lb)),
+            SageBuilder::buildIntVal(blockSize)),
+        SageBuilder::buildIntVal(0)),
+    SageBuilder::buildBasicBlock(
+        SageBuilder::buildExprStatement(
+            SageBuilder::buildFunctionCallExp(
+                "fprintf",
+                SageBuilder::buildPointerType(SageBuilder::buildVoidType()),
+                fprintf_args)),
+        SageBuilder::buildExprStatement(
+            SageBuilder::buildFunctionCallExp(
+                "exit",
+                SageBuilder::buildPointerType(SageBuilder::buildVoidType()),
+                exit_args)),
+        NULL),
+    NULL);
+*/
+  //check_block_size->get_file_info()->attachPreprocessingInfo(buildCppDirectiveStatement);
+  SI::insertStatementBefore(SI::getPreviousStatement(loopNest), check_block_size);
+  //SI::prependStatement(ifdef_block_check_stmt, check_block_size);
+  //SI::insertStatementAfter(check_block_size, endif_block_check_stmt);
 
   // rewrite the lower (i=lb), upper bounds (i<=/>= ub) of the target loop
   SgAssignOp* assign_op  = isSgAssignOp(lb->get_parent());
@@ -300,7 +344,8 @@ bool ICE::FullBlockingUIUC::loopFullBlocking(SgForStatement* loopNest, size_t ta
 
   if (isPlus) {
     assign_op->set_rhs_operand(SB::buildIntVal(0));
-    bin_op->set_rhs_operand(SB::buildIntVal(blockSize));
+    // Because it changed the target's loop up to <=, we need to subtract one from the block size.
+    bin_op->set_rhs_operand(SB::buildSubtractOp(SB::buildIntVal(blockSize),SB::buildIntVal(1)));
   } else {
     //FIXME: needs to fix th isPlus earlier before fixing this.
     if(enable_debug) cout << "target_control_loop:" << endl << target_control_loop->unparseToString() << endl;
