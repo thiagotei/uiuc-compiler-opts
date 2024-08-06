@@ -332,7 +332,7 @@ SgIfStmt* check_block_size = SageBuilder::buildIfStmt(
     NULL);
 */
   //check_block_size->get_file_info()->attachPreprocessingInfo(buildCppDirectiveStatement);
-  SI::insertStatementBefore(SI::getPreviousStatement(loopNest), check_block_size);
+  //SI::insertStatementBefore(SI::getPreviousStatement(loopNest), check_block_size);
   //SI::prependStatement(ifdef_block_check_stmt, check_block_size);
   //SI::insertStatementAfter(check_block_size, endif_block_check_stmt);
 

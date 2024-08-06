@@ -249,7 +249,7 @@ int main()
   int m = 10, p = 10, q = 10, c, d, k, sum = 0;
   int first[10][10], second[10][10], multiply[10][10];
 
-#pragma uiuc_tiling 3 5 
+#pragma uiuc_fullblocking 3 5 
     for (c = 0; c < m; c++) {
       for (d = 0; d < q; d++) {
         for (k = 0; k < p; k++) {
@@ -273,7 +273,7 @@ int main()
   int first[10][10], second[10][10], multiply[10][10];
   int _lt_var_k_1;
 
-#pragma uiuc_tiling 3 5 
+#pragma uiuc_fullblocking 3 5 
     for (c = 0; c < m; c++) {
       for (d = 0; d < q; d++) {
         for (_lt_var_k_1 = 0; _lt_var_k_1 <= (p - 1) / 5; _lt_var_k_1 += 1) {
